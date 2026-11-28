@@ -55,7 +55,7 @@ class ZonesController extends Controller {
   public function add() {
     if (!$this->request->is('POST')) throw new BadRequestException('Invalid method. Should be post');
     $this->requirePermission('Monitors', 'Edit');
-    $monitorId = $this->requestField('Zone', 'MonitorId');
+    $monitorId = $this->requestMonitorId();
     if ($monitorId === null) throw new BadRequestException('MonitorId is required');
     $this->requireMonitorEdit($monitorId);
     $zone = $this->model->save($this->withoutId($this->request->data));
@@ -72,7 +72,7 @@ class ZonesController extends Controller {
     if (!$this->request->is('POST') and !$this->request->is('PUT')) return array('message' => '');
     $this->requirePermission('Monitors', 'Edit');
     $this->requireMonitorEdit($this->zoneMonitorId($id));
-    $monitorId = $this->requestField('Zone', 'MonitorId');
+    $monitorId = $this->requestMonitorId();
     if ($monitorId !== null) $this->requireMonitorEdit($monitorId);
     if ($this->model->save($this->withoutId($this->request->data), $id)) {
       return array('message' => 'The zone has been saved.');
@@ -89,6 +89,17 @@ class ZonesController extends Controller {
     return Response::nothing($this->request->format);
   }
 
+
+  /**
+   * The request's MonitorId, or null. A list or object would be checked as a
+   * made-up monitor's row and saved as the zone's MonitorId (master 73f02ce2e1).
+   * @throws BadRequestException unless it is a plain value
+   */
+  private function requestMonitorId() {
+    $monitorId = $this->requestField('Zone', 'MonitorId');
+    if ($monitorId !== null and !is_scalar($monitorId)) throw new BadRequestException('MonitorId must be a number');
+    return $monitorId;
+  }
 
   private function zoneMonitorId($id) {
     $zone = $this->model->find('first', array('conditions' => array('Zone.Id' => $id), 'recursive' => -1));

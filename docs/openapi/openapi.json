@@ -8286,7 +8286,7 @@
           "Monitors"
         ],
         "summary": "Add a monitor",
-        "description": "{\"message\": \"Saved\"}, or the validation errors by field; the new monitor's zmc starts.",
+        "description": "{\"message\": \"Saved\", \"id\"}, or 400 {\"message\": the validation errors by field, \"id\": null}. The new monitor gets the \"All\" zone (master d949f57f6f), and unless it doesn't capture, is a WebSite or is deleted, its zmc starts through ZM\\Monitor, on the monitor's own server in a multi-server setup (master 22ab6b65e5), and so does its zmtrack.pl if it tracks motion (master 0eb2ac139f).",
         "x-zm-action": "Monitors::add",
         "requestBody": {
           "description": "The `Monitor` fields to set, as `Monitor[Field]=value` form fields (bare `Field=value` also works) or a JSON object.",
@@ -9331,7 +9331,7 @@
           "Monitors"
         ],
         "summary": "Change a monitor",
-        "description": "{\"message\": \"Saved\"}. The daemons restart as the console's save restarts them (includes/actions/monitor.php): zmc and, for a controllable monitor, the control server zmcontrol.pl, which otherwise keeps the ControlAddress, ControlDevice and Control it read when it started. Stopped with the old row, started with the saved one unless the monitor doesn't capture, is a WebSite or is deleted. ZM\\Monitor sends the commands to the monitor's own server in a multi-server setup. (ZoneMinder 25dba3267 for CakePHP.)",
+        "description": "{\"message\": \"Saved\"}. The daemons restart as the console's save restarts them (includes/actions/monitor.php): zmc and, for a controllable monitor, the control server zmcontrol.pl, which otherwise keeps the ControlAddress, ControlDevice and Control it read when it started. Stopped with the old row, started with the saved one unless the monitor doesn't capture, is a WebSite or is deleted, with zmtrack.pl if it tracks motion (master 0eb2ac139f). ZM\\Monitor sends the commands to the monitor's own server in a multi-server setup. (ZoneMinder 25dba3267 for CakePHP.) A new Width or Height moves the zones as the console's save does (resizeZones(), master f04da0ea71).",
         "parameters": [
           {
             "name": "id",
@@ -9458,7 +9458,7 @@
           "Monitors"
         ],
         "summary": "Change a monitor",
-        "description": "{\"message\": \"Saved\"}. The daemons restart as the console's save restarts them (includes/actions/monitor.php): zmc and, for a controllable monitor, the control server zmcontrol.pl, which otherwise keeps the ControlAddress, ControlDevice and Control it read when it started. Stopped with the old row, started with the saved one unless the monitor doesn't capture, is a WebSite or is deleted. ZM\\Monitor sends the commands to the monitor's own server in a multi-server setup. (ZoneMinder 25dba3267 for CakePHP.)",
+        "description": "{\"message\": \"Saved\"}. The daemons restart as the console's save restarts them (includes/actions/monitor.php): zmc and, for a controllable monitor, the control server zmcontrol.pl, which otherwise keeps the ControlAddress, ControlDevice and Control it read when it started. Stopped with the old row, started with the saved one unless the monitor doesn't capture, is a WebSite or is deleted, with zmtrack.pl if it tracks motion (master 0eb2ac139f). ZM\\Monitor sends the commands to the monitor's own server in a multi-server setup. (ZoneMinder 25dba3267 for CakePHP.) A new Width or Height moves the zones as the console's save does (resizeZones(), master f04da0ea71).",
         "parameters": [
           {
             "name": "id",

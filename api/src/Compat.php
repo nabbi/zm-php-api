@@ -149,6 +149,37 @@ final class Compat {
     return true;
   }
 
+  // ------------------------------------------------------------ monitors
+
+  /**
+   * Whether ZM\Monitor starts and stops a monitor's zmtrack.pl.
+   *
+   * master (0eb2ac139f, 2026-11-21): ZM\Monitor::zmtrackControl(), which the
+   * console's save and the API's monitor add and edit call. 1.38: no such
+   * method, and its API left zmtrack.pl to zmpkg.pl.
+   */
+  public static function monitorControlsZmtrack() {
+    require_once __DIR__.'/../../includes/Monitor.php';
+    return method_exists('ZM\\Monitor', 'zmtrackControl');
+  }
+
+  /**
+   * Whether zones are stored in percent of the picture, so a monitor's zones
+   * don't depend on its size.
+   *
+   * master: zones are in percent (convertPixelPointsToPercent() and
+   * convertZoneThresholdsToPercent() in includes/functions.php); the API adds the
+   * "All" zone in percent to a new monitor (d949f57f6f) and, as the console's
+   * save does, swaps or converts a monitor's zones when its size changes
+   * (f04da0ea71). 1.38: zones are in pixels of the monitor's size; its console
+   * creates and rescales them in pixels and its API did neither, so neither is
+   * done there.
+   */
+  public static function zonesArePercent() {
+    require_once __DIR__.'/../../includes/functions.php';
+    return function_exists('convertPixelPointsToPercent') and function_exists('convertZoneThresholdsToPercent');
+  }
+
   // ------------------------------------------------------- authentication
 
   /** @var bool|null whether Users.APIEnabled is a per-user switch here, once probed */

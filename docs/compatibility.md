@@ -39,6 +39,15 @@ master, so where 1.38's CakePHP API differs from master's, it follows master:
 The contract suite on 1.38 (see `testing.md`) differs from stock 1.38 in exactly
 these rows, and each answer equals master's.
 
+Where master's API relies on something 1.38 doesn't have, this API does on 1.38
+what 1.38's CakePHP API did:
+
+| Request | master | This API on 1.38 |
+|---|---|---|
+| `POST monitors` | adds the "All" zone in percent (d949f57f6f) | no zone: 1.38 keeps zones in pixels (`Compat::zonesArePercent()`) |
+| `PUT monitors/<id>` with a new `Width`/`Height` | moves the zones as the console's save does (f04da0ea71) | zones untouched: 1.38's are in pixels, and its console rescales them itself |
+| `POST monitors`, `PUT monitors/<id>` for a monitor that tracks motion | starts zmtrack.pl (0eb2ac139f) | zmtrack.pl left to zmpkg.pl: 1.38 has no `ZM\Monitor::zmtrackControl()` (`Compat::monitorControlsZmtrack()`) |
+
 ## Deliberate differences
 
 Each answers where CakePHP failed; no client depends on the failure.

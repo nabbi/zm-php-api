@@ -1,6 +1,7 @@
 <?php
 namespace ZM\Api\Controller;
 
+use ZM\Api\Compat;
 use ZM\Api\Db\Db;
 use ZM\Api\Http\BadRequestException;
 use ZM\Api\Http\InternalErrorException;
@@ -70,8 +71,11 @@ class MonitorsController extends Controller {
   }
 
   /**
-   * {"message": "Saved", "id"}, or 400 {"message": the validation errors by field, "id": null};
-   * the new monitor's zmc starts.
+   * {"message": "Saved", "id"}, or 400 {"message": the validation errors by field, "id": null}.
+   * The new monitor gets the "All" zone (master d949f57f6f), and unless it doesn't
+   * capture, is a WebSite or is deleted, its zmc starts through ZM\Monitor, on the
+   * monitor's own server in a multi-server setup (master 22ab6b65e5), and so does
+   * its zmtrack.pl if it tracks motion (master 0eb2ac139f).
    */
   public function add() {
     $this->requirePost();
@@ -87,8 +91,16 @@ class MonitorsController extends Controller {
     if (!$this->model->save($this->withoutId($this->request->data))) {
       return $this->saveFailed($this->model->validationErrors);
     }
-    Monitor::daemonControl($this->daemonRow($this->model->id), 'start');
-    return $this->savedAnswer($this->model->id);
+    $id = $this->model->id;
+    // 1.38: zones are in pixels and its API added none (Compat::zonesArePercent()).
+    if (Compat::zonesArePercent()) $this->addAllZone($id);
+    $saved = new \ZM\Monitor($this->fullRow($id));
+    if ($saved->Capturing() != 'None' and $saved->Type() != 'WebSite' and !$saved->Deleted()) {
+      $saved->zmcControl('start');
+      // 1.38: no ZM\Monitor::zmtrackControl(); its API left zmtrack.pl alone.
+      if (Compat::monitorControlsZmtrack()) $saved->zmtrackControl('start');
+    }
+    return $this->savedAnswer($id);
   }
 
   /**
@@ -97,14 +109,17 @@ class MonitorsController extends Controller {
    * control server zmcontrol.pl, which otherwise keeps the ControlAddress,
    * ControlDevice and Control it read when it started. Stopped with the old row,
    * started with the saved one unless the monitor doesn't capture, is a WebSite
-   * or is deleted. ZM\Monitor sends the commands to the monitor's own server in
-   * a multi-server setup. (ZoneMinder 25dba3267 for CakePHP.) A failed save is a
+   * or is deleted, with zmtrack.pl if it tracks motion (master 0eb2ac139f).
+   * ZM\Monitor sends the commands to the monitor's own server in a multi-server
+   * setup. (ZoneMinder 25dba3267 for CakePHP.) A new Width or Height moves the
+   * zones as the console's save does (resizeZones(), master f04da0ea71). A failed save is a
    * 400 {"message": "Error", "errors": {field: [errors]}}; a request that isn't
    * a POST or PUT a 400.
    */
   public function edit($id = null) {
     if (!$this->model->exists($id)) throw new NotFoundException('Invalid monitor');
-    $monitor = new \ZM\Monitor($this->fullRow($id));
+    $old = $this->fullRow($id);
+    $monitor = new \ZM\Monitor($old);
     if (!$monitor->canEdit()) throw new UnauthorizedException('Insufficient Privileges');
     if (count($monitor->commandFieldChangesNotAllowed($this->commandFields()))) {
       throw new UnauthorizedException('Changing the event commands requires System edit permission');
@@ -118,10 +133,15 @@ class MonitorsController extends Controller {
       $monitor->zmcControl('stop');
       if ($monitor->Controllable()) $monitor->sendControlCommand('stop');
     }
-    $saved = new \ZM\Monitor($this->fullRow($id));
+    $savedRow = $this->fullRow($id);
+    // 1.38: zones are in pixels; its console rescales them, its API didn't (Compat::zonesArePercent()).
+    if (Compat::zonesArePercent()) $this->resizeZones($id, $old, $savedRow);
+    $saved = new \ZM\Monitor($savedRow);
     if ($saved->Capturing() != 'None' and $saved->Type() != 'WebSite' and !$saved->Deleted()) {
       $saved->zmcControl('start');
       if ($saved->Controllable()) $saved->sendControlCommand('start');
+      // 1.38: no ZM\Monitor::zmtrackControl(); its API left zmtrack.pl alone.
+      if (Compat::monitorControlsZmtrack()) $saved->zmtrackControl('start');
     }
     return array('message' => 'Saved');
   }
@@ -274,6 +294,80 @@ class MonitorsController extends Controller {
   private function fullRow($id) {
     $row = $this->model->find('first', array('conditions' => array('Monitor.Id' => $id), 'recursive' => -1));
     return $row['Monitor'];
+  }
+
+  /**
+   * A new monitor's "All" zone, the whole picture in percent, as master's API adds
+   * it (d949f57f6f). The fractions go as strings: ZM_Object::set() logs an
+   * "Unknown type" error for each float (and stores it all the same).
+   */
+  private function addAllZone($id) {
+    require_once __DIR__.'/../../../includes/Zone.php';
+    $zone = new \ZM\Zone();
+    $saved = $zone->save(array('MonitorId' => $id, 'Name' => 'All', 'Units' => 'Percent',
+      'Coords' => '0.00,0.00 100.00,0.00 100.00,100.00 0.00,100.00', 'Area' => 10000,
+      'MinAlarmPixels' => '0.05', 'MaxAlarmPixels' => 75, 'MinFilterPixels' => '0.05', 'MaxFilterPixels' => 75,
+      'MinBlobPixels' => '0.05'));
+    if (!$saved) \ZM\Error("Error adding the All zone to monitor $id: ".$zone->get_last_error());
+  }
+
+  /**
+   * Keep a monitor's zones on the same part of the picture when its Width or
+   * Height change, as the console's save does (includes/actions/monitor.php):
+   * swap x and y when the size is rotated, rescale the pixel thresholds of a zone
+   * that is not in percent, and turn a legacy pixel zone (integer coordinates,
+   * which zmc reads as pixels of the old size) into percent. Master f04da0ea71.
+   */
+  private function resizeZones($id, array $old, array $new) {
+    $oldW = intval($old['Width']);
+    $oldH = intval($old['Height']);
+    $newW = intval($new['Width']);
+    $newH = intval($new['Height']);
+    if (($oldW == $newW and $oldH == $newH) or $oldW <= 0 or $oldH <= 0 or $newW <= 0 or $newH <= 0) return;
+    require_once __DIR__.'/../../../includes/functions.php';
+    require_once __DIR__.'/../../../includes/Zone.php';
+
+    $fields = array('MinAlarmPixels', 'MaxAlarmPixels', 'MinFilterPixels', 'MaxFilterPixels', 'MinBlobPixels', 'MaxBlobPixels');
+    $rotated = ($newW == $oldH and $newH == $oldW);
+    $oldA = $oldW * $oldH;
+    $newA = $newW * $newH;
+    foreach (\ZM\Zone::find(array('MonitorId' => $id)) as $zone) {
+      $row = array('Coords' => $zone->Coords(), 'Units' => $zone->Units());
+      foreach ($fields as $field) $row[$field] = $zone->$field();
+      $current = array_merge($row, array('Area' => $zone->Area()));
+      $points = coordsToPoints($row['Coords']);
+      if (!$points or count($points) < 3) continue;
+
+      $changes = array();
+      $legacyPixels = strpos($row['Coords'], '.') === false;
+      if ($legacyPixels) {
+        convertPixelPointsToPercent($points, $oldW, $oldH, true);
+        convertZoneThresholdsToPercent($row, getPolyArea($points) / 10000.0 * $oldA, true);
+        foreach ($fields as $field) $changes[$field] = $row[$field];
+        $changes['Units'] = 'Percent';
+      } else if (!$rotated and $row['Units'] != 'Percent') {
+        foreach ($fields as $field) {
+          if ($row[$field] === null) continue;
+          $changes[$field] = intval(round(($row[$field] * $newA) / $oldA));
+        }
+      }
+      if ($rotated) {
+        foreach ($points as &$point) {
+          $x = $point['x'];
+          $point['x'] = $point['y'];
+          $point['y'] = $x;
+        }
+        unset($point);
+      }
+      if ($legacyPixels or $rotated) {
+        $changes['Coords'] = pointsToCoords($points);
+        $changes['Area'] = getPolyArea($points);
+      }
+      $changes = array_diff_assoc($changes, $current);
+      // Floats as strings, as addAllZone() gives them, so ZM_Object::set() logs no error.
+      $changes = array_map(function ($v) { return is_float($v) ? (string)$v : $v; }, $changes);
+      if (count($changes)) $zone->save($changes);
+    }
   }
 
   /** The columns daemonControl() and the restart decision need. */

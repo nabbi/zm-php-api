@@ -1,6 +1,7 @@
 <?php
 namespace ZM\Api\Controller;
 
+use ZM\Api\Http\BadRequestException;
 use ZM\Api\Http\InternalErrorException;
 use ZM\Api\Http\NotFoundException;
 use ZM\Api\Model\Snapshot;
@@ -47,10 +48,18 @@ class SnapshotsController extends Controller {
     return array('snapshot' => $this->filterContainedEvents($snapshot));
   }
 
-  /** {"message": "Saved", "id"}, or 400 {"message": the errors by field, "id": null}. */
+  /**
+   * {"message": "Saved", "id"}, or 400 {"message": the errors by field, "id": null}.
+   * With MonitorIds (Snapshot[MonitorIds] or bare; a list or comma separated),
+   * a snapshot of those monitors, as the web snapshot action takes one (master
+   * c0e12c3ba2): an alarm forced on each, the events they record linked and
+   * archived. Each monitor must exist and be editable by the user.
+   */
   public function add() {
     $this->requirePost();
     $this->requirePermission('Snapshots', 'Edit');
+    $monitorIds = $this->requestField('Snapshot', 'MonitorIds');
+    if ($monitorIds !== null) return $this->addFromMonitors($monitorIds);
     $eventIds = $this->requestAssociatedIds('Snapshot', 'EventIds', 'Event');
     if ($eventIds) $this->requireEventsView($eventIds);
     if (!$this->model->save($this->withEvents($this->request->data, $eventIds))) {
@@ -79,6 +88,36 @@ class SnapshotsController extends Controller {
     $this->requirePermission('Snapshots', 'Edit');
     if (!$this->model->delete($id)) throw new InternalErrorException('The snapshot could not be deleted.');
     return $this->deletedAnswer();
+  }
+
+  /**
+   * A snapshot of the monitors $monitorIds by ZoneMinder's
+   * create_snapshot_from_monitors(), once every id is a monitor the user may
+   * edit (that function skips the others; here they refuse the request).
+   * 400 {"message": "Error", "id": null} when it made none (master answers that
+   * with a 200).
+   */
+  private function addFromMonitors($monitorIds) {
+    // 1.38: no includes/SnapshotCreate.php; its API had no MonitorIds.
+    if (!\ZM\Api\Compat::snapshotsFromMonitors()) throw new NotFoundException('Snapshots from monitors are not supported by this ZoneMinder');
+    if (is_string($monitorIds)) $monitorIds = (trim($monitorIds) === '') ? array() : explode(',', $monitorIds);
+    if (!is_array($monitorIds)) $monitorIds = array($monitorIds);
+    if (!count($monitorIds)) throw new BadRequestException('MonitorIds is required');
+    $ids = array();
+    foreach ($monitorIds as $id) {
+      if (!(is_int($id) or (is_string($id) and ctype_digit(trim($id)))) or (int)$id <= 0) {
+        throw new BadRequestException('MonitorIds must be monitor ids');
+      }
+      $ids[] = (int)$id;
+    }
+    $ids = array_values(array_unique($ids));
+    foreach ($ids as $id) $this->requireMonitorEdit($id);
+    $snapshotId = \ZM\create_snapshot_from_monitors($ids);
+    if (!$snapshotId) {
+      \ZM\Error('Failed to create Snapshot from monitors');
+      return $this->saveFailed(array());
+    }
+    return $this->savedAnswer($snapshotId);
   }
 
   private function requireExists($id) {

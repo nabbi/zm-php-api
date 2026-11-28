@@ -180,6 +180,22 @@ final class Compat {
     return function_exists('convertPixelPointsToPercent') and function_exists('convertZoneThresholdsToPercent');
   }
 
+  /**
+   * Whether ZoneMinder creates a snapshot from monitors for the API, as its web
+   * snapshot action does.
+   *
+   * master (c0e12c3ba2): includes/SnapshotCreate.php has
+   * ZM\create_snapshot_from_monitors(), which the web action and the API share.
+   * 1.38: the web action does it inline, and its API had no MonitorIds, so a
+   * snapshots add with MonitorIds answers 404 there.
+   */
+  public static function snapshotsFromMonitors() {
+    $file = __DIR__.'/../../includes/SnapshotCreate.php';
+    if (!is_file($file)) return false;
+    require_once $file;
+    return function_exists('ZM\\create_snapshot_from_monitors');
+  }
+
   // ------------------------------------------------------- authentication
 
   /** @var bool|null whether Users.APIEnabled is a per-user switch here, once probed */

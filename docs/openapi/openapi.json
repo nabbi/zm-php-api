@@ -13494,7 +13494,7 @@
           "Snapshots"
         ],
         "summary": "Add a snapshot",
-        "description": "Needs: Snapshots View, Snapshots Edit.",
+        "description": "With MonitorIds (`Snapshot[MonitorIds]` or bare; a list or comma separated), a snapshot of those monitors, as the web snapshot action takes one (master c0e12c3ba2): an alarm forced on each, the events they record linked and archived. Each monitor must exist and be editable by the user. No event recorded: 400 `{\"message\": \"Error\", \"id\": null}` (master: 200). ZoneMinder 1.38 has no includes/SnapshotCreate.php: there MonitorIds is a 404.\n\nNeeds: Snapshots View, Snapshots Edit.",
         "x-zm-action": "Snapshots::add",
         "x-zm-permissions": [
           "Snapshots View",
@@ -13509,6 +13509,20 @@
                 "properties": {
                   "Snapshot": {
                     "$ref": "#/components/schemas/Snapshot"
+                  },
+                  "MonitorIds": {
+                    "oneOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "integer"
+                        }
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "description": "Monitors to take a snapshot of (master c0e12c3ba2)"
                   }
                 }
               },
@@ -13525,6 +13539,20 @@
                 "properties": {
                   "Snapshot": {
                     "$ref": "#/components/schemas/Snapshot"
+                  },
+                  "MonitorIds": {
+                    "oneOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "integer"
+                        }
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "description": "Monitors to take a snapshot of (master c0e12c3ba2)"
                   }
                 }
               }
@@ -13559,7 +13587,7 @@
             }
           },
           "400": {
-            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\", \"id\": null}`; not a POST: `Invalid method. Should be post`",
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\", \"id\": null}`; not a POST: `Invalid method. Should be post`; `MonitorIds is required`; `MonitorIds must be monitor ids`",
             "content": {
               "application/json": {
                 "schema": {
@@ -13603,6 +13631,16 @@
           },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: `Invalid monitor`; on 1.38, `Snapshots from monitors are not supported by this ZoneMinder`",
             "content": {
               "application/json": {
                 "schema": {

@@ -15,4 +15,18 @@ class Snapshot extends Model {
   protected $validate = array(
     'Id' => array(array('rule' => 'numeric')),
   );
+
+  /**
+   * Who took the snapshot and when, as the web UI records them: set on add from
+   * the authenticated user and the time, never from the request, and kept on
+   * edit (master 7348cc0318, 2609b71119).
+   */
+  protected function beforeSave(array $fields, $update) {
+    unset($fields['CreatedBy'], $fields['CreatedOn']);
+    if ($update) return $fields;
+    global $user;
+    if ($user and $this->hasField('CreatedBy')) $fields['CreatedBy'] = $user->Id();
+    if ($this->hasField('CreatedOn')) $fields['CreatedOn'] = date('Y-m-d H:i:s');
+    return $fields;
+  }
 }

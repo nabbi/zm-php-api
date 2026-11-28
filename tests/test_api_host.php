@@ -4,9 +4,8 @@
 // process. zmdc.pl isn't run: ZM_PATH_BIN names a directory without it.
 //
 // What must hold:
-//   - host/daemonCheck with no daemon (is ZoneMinder running?) is open to any
-//     logged in user: the web UI and clients poll it
-//   - asking about one daemon (daemonCheck/zmc/-m 1) needs System=View
+//   - host/daemonCheck needs System=View, with or without a daemon named
+//     (master c5e01466b3; it was open to any logged in user without one)
 //   - daemonControl's check and status need System=View, any other command
 //     System=Edit
 //
@@ -33,7 +32,8 @@ function status($method, $uri, $user) {
 }
 
 echo "daemonCheck\n";
-check('ZoneMinder running?, no permissions: 200', status('GET', 'host/daemonCheck.json', 'none'), 200);
+check('ZoneMinder running?, no permissions: 401', status('GET', 'host/daemonCheck.json', 'none'), 401);
+check('ZoneMinder running?, System=View: 200', status('GET', 'host/daemonCheck.json', 'sysview'), 200);
 check('without credentials: 401', status('GET', 'host/daemonCheck.json', null), 401);
 check('one daemon, no permissions: 401', status('GET', 'host/daemonCheck/zmc/-m%201.json', 'none'), 401);
 check('one daemon, System=View: 200', status('GET', 'host/daemonCheck/zmc/-m%201.json', 'sysview'), 200);

@@ -4414,7 +4414,7 @@
           "Host"
         ],
         "summary": "Is ZoneMinder running?",
-        "description": "Whether zmdc.pl reports the daemon (or ZoneMinder as a whole) running. Whether ZoneMinder is running at all is open to every logged in user, as in CakePHP: the web UI and clients poll it as a health check. Asking about one daemon (zmc -m 3: does monitor 3 exist and capture?) needs System=View, as daemonControl's check and status do.\n\nNeeds: System View.",
+        "description": "Whether zmdc.pl reports the daemon (or ZoneMinder as a whole) running. Needs System=View, as daemonControl's check and status do, with or without a daemon named (master c5e01466b3).\n\nNeeds: System View.",
         "x-zm-action": "Host::daemonCheck",
         "x-zm-permissions": [
           "System View"
@@ -4439,7 +4439,7 @@
             }
           },
           "401": {
-            "description": "Not logged in, or not allowed: `Insufficient Privileges`",
+            "description": "Not logged in, or not allowed: `Insufficient privileges`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4458,7 +4458,7 @@
           "Host"
         ],
         "summary": "Is one daemon running?",
-        "description": "Whether zmdc.pl reports the daemon (or ZoneMinder as a whole) running. Whether ZoneMinder is running at all is open to every logged in user, as in CakePHP: the web UI and clients poll it as a health check. Asking about one daemon (zmc -m 3: does monitor 3 exist and capture?) needs System=View, as daemonControl's check and status do.\n\nNeeds: System View.",
+        "description": "Whether zmdc.pl reports the daemon (or ZoneMinder as a whole) running. Needs System=View, as daemonControl's check and status do, with or without a daemon named (master c5e01466b3).\n\nNeeds: System View.",
         "parameters": [
           {
             "name": "daemon",
@@ -4494,7 +4494,7 @@
             }
           },
           "401": {
-            "description": "Not logged in, or not allowed: `Insufficient Privileges`",
+            "description": "Not logged in, or not allowed: `Insufficient privileges`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4513,7 +4513,7 @@
           "Host"
         ],
         "summary": "Is one daemon running, with these arguments?",
-        "description": "Whether zmdc.pl reports the daemon (or ZoneMinder as a whole) running. Whether ZoneMinder is running at all is open to every logged in user, as in CakePHP: the web UI and clients poll it as a health check. Asking about one daemon (zmc -m 3: does monitor 3 exist and capture?) needs System=View, as daemonControl's check and status do.\n\nNeeds: System View.",
+        "description": "Whether zmdc.pl reports the daemon (or ZoneMinder as a whole) running. Needs System=View, as daemonControl's check and status do, with or without a daemon named (master c5e01466b3).\n\nNeeds: System View.",
         "parameters": [
           {
             "name": "daemon",
@@ -4558,7 +4558,7 @@
             }
           },
           "401": {
-            "description": "Not logged in, or not allowed: `Insufficient Privileges`",
+            "description": "Not logged in, or not allowed: `Insufficient privileges`",
             "content": {
               "application/json": {
                 "schema": {

@@ -100,13 +100,11 @@ class HostController extends Controller {
 
   /**
    * host/daemonCheck[/<daemon>[/<args>]]: whether zmdc.pl reports the daemon (or
-   * ZoneMinder as a whole) running. Whether ZoneMinder is running at all is open
-   * to every logged in user, as in CakePHP: the web UI and clients poll it as a
-   * health check. Asking about one daemon (zmc -m 3: does monitor 3 exist and
-   * capture?) needs System=View, as daemonControl's check and status do.
+   * ZoneMinder as a whole) running. Needs System=View, as daemonControl's check
+   * and status do, with or without a daemon named (master c5e01466b3).
    */
   public function daemonCheck($daemon = false, $args = false) {
-    if ($daemon !== false and $daemon !== '') $this->requirePermission('System', 'View');
+    $this->requirePermission('System', 'View', 'Insufficient privileges');
     // Only letters, digits, '-', '.' and spaces reach the command line.
     $count = 0;
     $safeDaemon = $daemon ? preg_replace('/[^A-Za-z0-9\- \.]/', '', $daemon, -1, $count) : false;

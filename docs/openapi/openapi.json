@@ -357,6 +357,24 @@
           "System Edit"
         ],
         "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient privileges`",
             "content": {
@@ -369,6 +387,16 @@
           },
           "404": {
             "description": "Not found: `Invalid config`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -654,7 +682,58 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
             }
           },
           "404": {
@@ -726,7 +805,58 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -784,8 +914,36 @@
           "System Edit"
         ],
         "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found: `Invalid config`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -1016,10 +1174,14 @@
                   "type": "object",
                   "properties": {
                     "message": {
-                      "type": "string"
+                      "const": "Saved"
                     },
                     "id": {
-                      "type": "string"
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "The new row's id"
                     }
                   },
                   "required": [
@@ -1030,12 +1192,51 @@
               }
             }
           },
+          "400": {
+            "description": "Not a POST: `Invalid method. Should be post`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient privileges`",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A failed save: `{\"message\": \"Error\", \"errors\": {field: [errors]}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Error"
+                    },
+                    "errors": {
+                      "type": "object",
+                      "description": "{field: [messages]}",
+                      "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "errors"
+                  ]
                 }
               }
             }
@@ -1075,7 +1276,7 @@
                   "type": "object",
                   "properties": {
                     "message": {
-                      "type": "string"
+                      "const": "Deleted"
                     }
                   },
                   "required": [
@@ -1101,6 +1302,24 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed: `{\"message\": \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Error"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             }
@@ -1257,6 +1476,35 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "A failed save: `{\"message\": \"Error\", \"errors\": {field: [errors]}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Error"
+                    },
+                    "errors": {
+                      "type": "object",
+                      "description": "{field: [messages]}",
+                      "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "errors"
+                  ]
+                }
+              }
+            }
           }
         }
       },
@@ -1351,6 +1599,35 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "A failed save: `{\"message\": \"Error\", \"errors\": {field: [errors]}}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Error"
+                    },
+                    "errors": {
+                      "type": "object",
+                      "description": "{field: [messages]}",
+                      "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "errors"
+                  ]
+                }
+              }
+            }
           }
         }
       },
@@ -1385,7 +1662,7 @@
                   "type": "object",
                   "properties": {
                     "message": {
-                      "type": "string"
+                      "const": "Deleted"
                     }
                   },
                   "required": [
@@ -1411,6 +1688,24 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed: `{\"message\": \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Error"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
                 }
               }
             }
@@ -1523,31 +1818,64 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "event_data": {
-                      "type": "object",
-                      "properties": {
-                        "EventData": {
-                          "$ref": "#/components/schemas/EventData"
-                        }
-                      },
-                      "required": [
-                        "EventData"
-                      ]
+                    "message": {
+                      "const": "Saved"
+                    },
+                    "id": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "The new row's id"
                     }
                   },
                   "required": [
-                    "event_data"
+                    "message",
+                    "id"
                   ]
                 }
               }
             }
           },
           "400": {
-            "description": "Bad request: `EventId is required`",
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\", \"id\": null}`; not a POST: `Invalid method. Should be post`",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "type": "null"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "id"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
                 }
               }
             }
@@ -1589,8 +1917,36 @@
           "Events View"
         ],
         "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found: `Invalid event_data`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -1801,6 +2157,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "message": {
+                      "type": "string"
+                    },
                     "event_data": {
                       "type": "object",
                       "properties": {
@@ -1814,7 +2173,58 @@
                     }
                   },
                   "required": [
+                    "message",
                     "event_data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "event_data": {
+                          "type": "object",
+                          "properties": {
+                            "EventData": {
+                              "$ref": "#/components/schemas/EventData"
+                            }
+                          },
+                          "required": [
+                            "EventData"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
                   ]
                 }
               }
@@ -1903,6 +2313,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "message": {
+                      "type": "string"
+                    },
                     "event_data": {
                       "type": "object",
                       "properties": {
@@ -1916,7 +2329,58 @@
                     }
                   },
                   "required": [
+                    "message",
                     "event_data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "event_data": {
+                          "type": "object",
+                          "properties": {
+                            "EventData": {
+                              "$ref": "#/components/schemas/EventData"
+                            }
+                          },
+                          "required": [
+                            "EventData"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
                   ]
                 }
               }
@@ -1967,8 +2431,36 @@
           "Events View"
         ],
         "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found: `Invalid event_data`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -2224,15 +2716,68 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Saved"
+                    },
+                    "id": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "The new row's id"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "id"
+                  ]
+                }
+              }
             }
           },
           "400": {
-            "description": "Bad request: `MonitorId is required`",
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\", \"id\": null}`; not a POST: `Invalid method. Should be post`",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "type": "null"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "id"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
                 }
               }
             }
@@ -2521,7 +3066,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -2536,6 +3093,16 @@
           },
           "404": {
             "description": "Not found: `Invalid event`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -3042,6 +3609,45 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`; `Insufficient privileges`",
             "content": {
@@ -3136,6 +3742,45 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       },
@@ -3166,7 +3811,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -3181,6 +3838,16 @@
           },
           "404": {
             "description": "Not found: `Invalid event`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -3303,15 +3970,56 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Saved"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "400": {
-            "description": "Bad request: `EventId is required`; `Frame <FrameId> of event <EventId> exists already`",
+            "description": "A failed save: `{\"message\": {field: [errors]}}`; `EventId is required`, a frame that exists already; not a POST: `Invalid method. Should be post`",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
                 }
               }
             }
@@ -3365,7 +4073,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -3425,7 +4145,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -3518,7 +4250,44 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No column to change: `{\"message\": \"No fields to save\"}`; not a POST or PUT: `Invalid method. Should be post or put`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -3599,7 +4368,44 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No column to change: `{\"message\": \"No fields to save\"}`; not a POST or PUT: `Invalid method. Should be post or put`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -3881,7 +4687,70 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Saved"
+                    },
+                    "id": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "The new row's id"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\", \"id\": null}`; not a POST: `Invalid method. Should be post`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "type": "null"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "id"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -3977,7 +4846,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -3992,6 +4873,16 @@
           },
           "404": {
             "description": "Not found: `Invalid group`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -4210,6 +5101,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "message": {
+                      "type": "string"
+                    },
                     "group": {
                       "type": "object",
                       "properties": {
@@ -4223,7 +5117,58 @@
                     }
                   },
                   "required": [
+                    "message",
                     "group"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "group": {
+                          "type": "object",
+                          "properties": {
+                            "Group": {
+                              "$ref": "#/components/schemas/Group"
+                            }
+                          },
+                          "required": [
+                            "Group"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
                   ]
                 }
               }
@@ -4313,6 +5258,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "message": {
+                      "type": "string"
+                    },
                     "group": {
                       "type": "object",
                       "properties": {
@@ -4326,7 +5274,58 @@
                     }
                   },
                   "required": [
+                    "message",
                     "group"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "group": {
+                          "type": "object",
+                          "properties": {
+                            "Group": {
+                              "$ref": "#/components/schemas/Group"
+                            }
+                          },
+                          "required": [
+                            "Group"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
                   ]
                 }
               }
@@ -4381,7 +5380,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -4396,6 +5407,16 @@
           },
           "404": {
             "description": "Not found: `Invalid group`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -5338,7 +6359,70 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Saved"
+                    },
+                    "id": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "The new row's id"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\", \"id\": null}`; not a POST: `Invalid method. Should be post`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "type": "null"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "id"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -5379,6 +6463,24 @@
           "System Edit"
         ],
         "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`; `Insufficient privileges`",
             "content": {
@@ -5391,6 +6493,16 @@
           },
           "404": {
             "description": "Not found: `Invalid log`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -5519,6 +6631,63 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`; not a POST or PUT: `Invalid method. Should be post or put`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found: `Invalid log`",
             "content": {
@@ -5586,6 +6755,63 @@
           }
         },
         "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`; not a POST or PUT: `Invalid method. Should be post or put`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found: `Invalid log`",
             "content": {
@@ -5622,6 +6848,24 @@
           "System Edit"
         ],
         "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`; `Insufficient privileges`",
             "content": {
@@ -5634,6 +6878,16 @@
           },
           "404": {
             "description": "Not found: `Invalid log`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -5741,7 +6995,70 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Saved"
+                    },
+                    "id": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "The new row's id"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\", \"id\": null}`; not a POST: `Invalid method. Should be post`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "type": "null"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "id"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -5784,7 +7101,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -5799,6 +7128,16 @@
           },
           "404": {
             "description": "Not found: `Invalid manufacturer`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -5940,6 +7279,45 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient privileges`",
             "content": {
@@ -6034,6 +7412,45 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient privileges`",
             "content": {
@@ -6082,7 +7499,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -6097,6 +7526,16 @@
           },
           "404": {
             "description": "Not found: `Invalid manufacturer`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -6208,7 +7647,70 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Saved"
+                    },
+                    "id": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "The new row's id"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\", \"id\": null}`; not a POST: `Invalid method. Should be post`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "type": "null"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "id"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -6251,7 +7753,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -6266,6 +7780,16 @@
           },
           "404": {
             "description": "Not found: `Invalid model`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -6411,6 +7935,45 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient privileges`",
             "content": {
@@ -6505,6 +8068,45 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient privileges`",
             "content": {
@@ -6553,7 +8155,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -6568,6 +8182,16 @@
           },
           "404": {
             "description": "Not found: `Invalid model`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -6704,32 +8328,62 @@
                   "type": "object",
                   "properties": {
                     "message": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "OutputCodec": {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              }
-                            },
-                            "Name": {
-                              "type": "array",
-                              "items": {
-                                "type": "string"
-                              }
-                            }
-                          }
-                        }
-                      ]
+                      "const": "Saved"
+                    },
+                    "id": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "The new row's id"
                     }
                   },
                   "required": [
-                    "message"
+                    "message",
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\", \"id\": null}`; not a POST: `Invalid method. Should be post`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "type": "null"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "id"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
                   ]
                 }
               }
@@ -7360,7 +9014,29 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
             }
           }
         }
@@ -7642,6 +9318,42 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": \"Error\", \"errors\": {field: [errors]}}`; not a POST or PUT: `Invalid method. Should be post or put`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "const": "Error"
+                        },
+                        "errors": {
+                          "type": "object",
+                          "description": "{field: [messages]}",
+                          "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "errors"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`",
             "content": {
@@ -7732,6 +9444,42 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": \"Error\", \"errors\": {field: [errors]}}`; not a POST or PUT: `Invalid method. Should be post or put`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "const": "Error"
+                        },
+                        "errors": {
+                          "type": "object",
+                          "description": "{field: [messages]}",
+                          "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "errors"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       },
@@ -7758,7 +9506,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -7773,6 +9533,16 @@
           },
           "404": {
             "description": "Not found: `Invalid monitor`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -8406,11 +10176,62 @@
                   "type": "object",
                   "properties": {
                     "message": {
-                      "type": "string"
+                      "const": "Saved"
+                    },
+                    "id": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "The new row's id"
                     }
                   },
                   "required": [
-                    "message"
+                    "message",
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\", \"id\": null}`; not a POST: `POST required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "type": "null"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "id"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
                   ]
                 }
               }
@@ -8462,7 +10283,7 @@
                   "type": "object",
                   "properties": {
                     "message": {
-                      "type": "string"
+                      "const": "The role has been deleted."
                     }
                   },
                   "required": [
@@ -8484,6 +10305,16 @@
           },
           "404": {
             "description": "Not found: `Invalid role`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -8652,6 +10483,45 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`",
             "content": {
@@ -8747,6 +10617,45 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`",
             "content": {
@@ -8801,7 +10710,7 @@
                   "type": "object",
                   "properties": {
                     "message": {
-                      "type": "string"
+                      "const": "The role has been deleted."
                     }
                   },
                   "required": [
@@ -8823,6 +10732,16 @@
           },
           "404": {
             "description": "Not found: `Invalid role`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -8930,7 +10849,70 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Saved"
+                    },
+                    "id": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "The new row's id"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\", \"id\": null}`; not a POST: `Invalid method. Should be post`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "type": "null"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "id"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -8973,7 +10955,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -8988,6 +10982,16 @@
           },
           "404": {
             "description": "Not found: `Invalid server stat`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -9191,6 +11195,45 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient privileges`",
             "content": {
@@ -9285,6 +11328,45 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient privileges`",
             "content": {
@@ -9333,7 +11415,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -9348,6 +11442,16 @@
           },
           "404": {
             "description": "Not found: `Invalid server stat`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -9444,7 +11548,70 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Saved"
+                    },
+                    "id": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "The new row's id"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\", \"id\": null}`; not a POST: `Invalid method. Should be post`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "type": "null"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "id"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -9487,7 +11654,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -9502,6 +11681,16 @@
           },
           "404": {
             "description": "Not found: `Invalid server`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -9643,6 +11832,45 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient privileges`",
             "content": {
@@ -9737,6 +11965,45 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient privileges`",
             "content": {
@@ -9785,7 +12052,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -9800,6 +12079,16 @@
           },
           "404": {
             "description": "Not found: `Invalid server`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -9919,7 +12208,70 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Saved"
+                    },
+                    "id": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "The new row's id"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\", \"id\": null}`; not a POST: `Invalid method. Should be post`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "type": "null"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "id"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -10015,7 +12367,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -10030,6 +12394,16 @@
           },
           "404": {
             "description": "Not found: `Invalid snapshot`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -10255,6 +12629,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "message": {
+                      "type": "string"
+                    },
                     "snapshot": {
                       "type": "object",
                       "properties": {
@@ -10268,7 +12645,58 @@
                     }
                   },
                   "required": [
+                    "message",
                     "snapshot"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "snapshot": {
+                          "type": "object",
+                          "properties": {
+                            "Snapshot": {
+                              "$ref": "#/components/schemas/Snapshot"
+                            }
+                          },
+                          "required": [
+                            "Snapshot"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
                   ]
                 }
               }
@@ -10358,6 +12786,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "message": {
+                      "type": "string"
+                    },
                     "snapshot": {
                       "type": "object",
                       "properties": {
@@ -10371,7 +12802,58 @@
                     }
                   },
                   "required": [
+                    "message",
                     "snapshot"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "snapshot": {
+                          "type": "object",
+                          "properties": {
+                            "Snapshot": {
+                              "$ref": "#/components/schemas/Snapshot"
+                            }
+                          },
+                          "required": [
+                            "Snapshot"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
                   ]
                 }
               }
@@ -10426,7 +12908,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -10441,6 +12935,16 @@
           },
           "404": {
             "description": "Not found: `Invalid snapshot`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -10558,11 +13062,62 @@
                   "type": "object",
                   "properties": {
                     "message": {
-                      "type": "string"
+                      "const": "Saved"
+                    },
+                    "id": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "The new row's id"
                     }
                   },
                   "required": [
-                    "message"
+                    "message",
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\", \"id\": null}`; not a POST: `Invalid method. Should be post`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "type": "null"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "id"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
                   ]
                 }
               }
@@ -10717,7 +13272,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -10732,6 +13299,16 @@
           },
           "404": {
             "description": "Not found: `Invalid state`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -10888,6 +13465,45 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`; `Insufficient privileges`",
             "content": {
@@ -10983,6 +13599,45 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`; `Insufficient privileges`",
             "content": {
@@ -11032,7 +13687,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -11047,6 +13714,16 @@
           },
           "404": {
             "description": "Not found: `Invalid state`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -11159,7 +13836,70 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Saved"
+                    },
+                    "id": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "The new row's id"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\", \"id\": null}`; not a POST: `Invalid method. Should be post`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "type": "null"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "id"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -11203,7 +13943,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -11218,6 +13970,16 @@
           },
           "404": {
             "description": "Not found: `Invalid storage area`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -11444,6 +14206,45 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`; `Insufficient privileges`",
             "content": {
@@ -11539,6 +14340,45 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`; `Insufficient privileges`",
             "content": {
@@ -11588,7 +14428,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -11603,6 +14455,16 @@
           },
           "404": {
             "description": "Not found: `Invalid storage area`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -11704,7 +14566,70 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Saved"
+                    },
+                    "id": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "The new row's id"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\", \"id\": null}`; not a POST: `Invalid method. Should be post`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "type": "null"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "id"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -11800,7 +14725,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -11815,6 +14752,16 @@
           },
           "404": {
             "description": "Not found: `Invalid tag`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -12015,6 +14962,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "message": {
+                      "type": "string"
+                    },
                     "tag": {
                       "type": "object",
                       "properties": {
@@ -12028,7 +14978,58 @@
                     }
                   },
                   "required": [
+                    "message",
                     "tag"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "tag": {
+                          "type": "object",
+                          "properties": {
+                            "Tag": {
+                              "$ref": "#/components/schemas/Tag"
+                            }
+                          },
+                          "required": [
+                            "Tag"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
                   ]
                 }
               }
@@ -12118,6 +15119,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "message": {
+                      "type": "string"
+                    },
                     "tag": {
                       "type": "object",
                       "properties": {
@@ -12131,7 +15135,58 @@
                     }
                   },
                   "required": [
+                    "message",
                     "tag"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "tag": {
+                          "type": "object",
+                          "properties": {
+                            "Tag": {
+                              "$ref": "#/components/schemas/Tag"
+                            }
+                          },
+                          "required": [
+                            "Tag"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
                   ]
                 }
               }
@@ -12186,7 +15241,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -12201,6 +15268,16 @@
           },
           "404": {
             "description": "Not found: `Invalid tag`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -12300,7 +15377,25 @@
                   "type": "object",
                   "properties": {
                     "message": {
-                      "type": "string"
+                      "const": "Success"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": \"Failure\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Failure"
                     }
                   },
                   "required": [
@@ -12336,7 +15431,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -12351,6 +15458,16 @@
           },
           "404": {
             "description": "Not found: `Invalid user_preference`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -12551,6 +15668,45 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`",
             "content": {
@@ -12642,6 +15798,45 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`",
             "content": {
@@ -12686,7 +15881,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -12701,6 +15908,16 @@
           },
           "404": {
             "description": "Not found: `Invalid user_preference`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -12878,40 +16095,62 @@
                   "type": "object",
                   "properties": {
                     "message": {
-                      "type": "string"
+                      "const": "Saved"
+                    },
+                    "id": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "The new row's id"
                     }
                   },
                   "required": [
-                    "message"
+                    "message",
+                    "id"
                   ]
                 }
               }
             }
           },
           "400": {
-            "description": "Bad request",
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\", \"id\": null}`; not a POST: `POST required`",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
+                  "oneOf": [
+                    {
                       "type": "object",
                       "properties": {
-                        "Username": {
-                          "type": "array",
-                          "items": {
-                            "type": "string"
-                          }
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "type": "null"
                         }
                       },
                       "required": [
-                        "Username"
+                        "message",
+                        "id"
                       ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
                     }
-                  },
-                  "required": [
-                    "message"
                   ]
                 }
               }
@@ -12962,7 +16201,7 @@
                   "type": "object",
                   "properties": {
                     "message": {
-                      "type": "string"
+                      "const": "The user has been deleted."
                     }
                   },
                   "required": [
@@ -12984,6 +16223,16 @@
           },
           "404": {
             "description": "Not found: `Invalid user`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -13265,6 +16514,45 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`",
             "content": {
@@ -13349,14 +16637,50 @@
                   "type": "object",
                   "properties": {
                     "message": {
-                      "type": [
-                        "null",
-                        "string"
-                      ]
+                      "type": "string"
                     }
                   },
                   "required": [
                     "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
                   ]
                 }
               }
@@ -13415,7 +16739,7 @@
                   "type": "object",
                   "properties": {
                     "message": {
-                      "type": "string"
+                      "const": "The user has been deleted."
                     }
                   },
                   "required": [
@@ -13437,6 +16761,16 @@
           },
           "404": {
             "description": "Not found: `Invalid user`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -13544,7 +16878,70 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Saved"
+                    },
+                    "id": {
+                      "type": [
+                        "integer",
+                        "string"
+                      ],
+                      "description": "The new row's id"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\", \"id\": null}`; not a POST: `Invalid method. Should be post`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "type": "null"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "id"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -13587,7 +16984,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -13602,6 +17011,16 @@
           },
           "404": {
             "description": "Not found: `Invalid zone preset`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -13728,7 +17147,58 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`; not a POST or PUT: `Invalid method. Should be post or put`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -13810,7 +17280,58 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A failed save: `{\"message\": {field: [errors]} or \"Error\"}`; not a POST or PUT: `Invalid method. Should be post or put`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -13861,7 +17382,19 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
@@ -13876,6 +17409,16 @@
           },
           "404": {
             "description": "Not found: `Invalid zone preset`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -14016,11 +17559,44 @@
             }
           },
           "400": {
-            "description": "Bad request: `MonitorId is required`",
+            "description": "A failed save: `{\"message\": {field: [errors]}, \"zone\": false}`; `MonitorId is required`, `MonitorId must be a number`; not a POST: `Invalid method. Should be post`",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Error"
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "zone": {
+                          "const": false
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "zone"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
                 }
               }
             }
@@ -14076,11 +17652,33 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -14313,6 +17911,42 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": \"Error\", \"errors\": {field: [errors]}}`; not a POST or PUT: `Invalid method. Should be post or put`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "const": "Error"
+                        },
+                        "errors": {
+                          "type": "object",
+                          "description": "{field: [messages]}",
+                          "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "errors"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`",
             "content": {
@@ -14408,6 +18042,42 @@
               }
             }
           },
+          "400": {
+            "description": "A failed save: `{\"message\": \"Error\", \"errors\": {field: [errors]}}`; not a POST or PUT: `Invalid method. Should be post or put`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "const": "Error"
+                        },
+                        "errors": {
+                          "type": "object",
+                          "description": "{field: [messages]}",
+                          "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "errors"
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    }
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`",
             "content": {
@@ -14457,11 +18127,33 @@
           "200": {
             "description": "Done",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
             }
           },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The delete failed",
             "content": {
               "application/json": {
                 "schema": {

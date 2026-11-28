@@ -121,6 +121,34 @@ final class Compat {
     return self::$zmuCause = $takes;
   }
 
+  // ------------------------------------------------------------ options
+
+  /**
+   * Whether $value may be stored for an option of $type (Config.Type) whose
+   * default is $default: integer, decimal and hexadecimal options take only
+   * those; empty only if the default is.
+   *
+   * master (917d34437b, 2026-11-25): configValueIsValid() in
+   * includes/config_values.php, which the Options page and the API's config
+   * edit both use. 1.38: no such file; the same rule applies (a pure check),
+   * so the API refuses there what master refuses.
+   */
+  public static function configValueIsValid($value, $type, $default) {
+    $file = __DIR__.'/../../includes/config_values.php';
+    if (!function_exists('configValueIsValid') and is_file($file)) require_once $file;
+    if (function_exists('configValueIsValid')) return configValueIsValid($value, $type, $default);
+    if ($value === '' and $default === '') return true;
+    switch ($type) {
+      case 'integer':
+        return preg_match('/^-?\d+$/', $value) === 1;
+      case 'decimal':
+        return preg_match('/^-?\d+(\.\d+)?$/', $value) === 1;
+      case 'hexadecimal':
+        return preg_match('/^(0x)?[0-9a-f]+$/i', $value) === 1;
+    }
+    return true;
+  }
+
   // ------------------------------------------------------- authentication
 
   /** @var bool|null whether Users.APIEnabled is a per-user switch here, once probed */

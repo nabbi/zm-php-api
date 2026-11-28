@@ -39,14 +39,16 @@ class UserPreferenceController extends Controller {
 
   /**
    * Set the caller's preference Name to Value (replacing it if set):
-   * {"message": "Success"}, or 400 "Failure". The UserId is always the caller's.
-   * Only a POST (405).
+   * {"message": "Success"}, or 400 "Failure". The UserId is always the caller's
+   * (the body's only without a user, as master's). Only a POST (405); without a
+   * UserId or Name a 400 (master dacc9725f5).
    */
   public function add() {
     $this->allowMethod('POST');
-    $record = $this->record(array('Name', 'Value'));
     global $user;
+    $record = $this->record($user ? array('Name', 'Value') : array('Name', 'Value', 'UserId'));
     if ($user) $record['UserId'] = $user->Id();
+    if (!isset($record['UserId']) or !isset($record['Name'])) throw new BadRequestException('UserId and Name are required');
     $existing = $this->model->find('first', array('conditions' => array(
       'UserId' => isset($record['UserId']) ? $record['UserId'] : null,
       'Name' => isset($record['Name']) ? $record['Name'] : null,

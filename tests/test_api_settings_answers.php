@@ -12,7 +12,8 @@
 //     "Notification must be an object"; a list for Token is a field error
 //     (400), not a lookup by it
 //   - user_preference add: only a POST (405, not 200 {"message": ""}); a failed
-//     save 400 "Failure"
+//     save 400 "Failure"; no Name 400 "UserId and Name are required", nothing
+//     written (dacc9725f5; the UserId is always the caller's)
 //   - user_preference edit: a UserPreference that is not an object 400
 //     "UserPreference must be an object"; a failed save 400 with the errors,
 //     not 200 "Error"; delete {"message": "Deleted"}, 500 when it fails
@@ -87,6 +88,10 @@ check('add, a list for Token: 400 with the errors, no lookup by it',
 
 echo "user_preference\n";
 check('add by GET: 405', errorMessage(answered(api('GET', 'user_preference/add.json', 'admin'))), array(405, 'Method Not Allowed'));
+$db->queries = array();
+$a = errorMessage(answered(api('POST', 'user_preference.json', 'admin', array('UserPreference' => array('Value' => 'v', 'UserId' => 3)))));
+check('add without Name: 400, nothing looked up or written', array($a, count(array_filter($db->queries, function ($q) {
+  return strpos($q[0], 'User_Preferences') !== false; }))), array(array(400, 'UserId and Name are required'), 0));
 check('add, a Value too long: 400 Failure',
   answered(api('POST', 'user_preference.json', 'admin', array('UserPreference' => array('Name' => 'n', 'Value' => $long)))),
   array(400, array('message' => 'Failure')));

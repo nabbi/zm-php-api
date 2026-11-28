@@ -72,7 +72,7 @@ $a = answered(api('POST', 'notifications.json', 'other', array('Notification' =>
 check('another user: 401, nothing written', array($a[0], written($db)), array(401, null));
 
 $db->queries = array();
-answered(api('POST', 'notifications.json', 'other', array('Notification' => array('Token' => 'new', 'UserId' => $ownerId))));
+answered(api('POST', 'notifications.json', 'other', array('Notification' => array('Token' => 'new', 'Platform' => 'ios', 'UserId' => $ownerId))));
 $w = written($db);
 check('a new token: the registering user\'s', array($w[0], $w[1]['UserId']), array('INSERT', $users['other']['Id']));
 

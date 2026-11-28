@@ -30,6 +30,10 @@
 //     written with decimals (the stored Units on an edit without Units);
 //     NumCoords and Area follow Coords; pixel thresholds over 100 become a
 //     percentage of the zone (d0531a5072, 462409ce1a, e0e2eb1ff7, 33b4c40368, bdfabb22ff)
+//   - Config: a changed Value valid for the option's Type, on 1.38 too (917d34437b)
+//   - Notification: Token and Platform required on add, Token unique, at most
+//     512 characters; Interval a natural number, BadgeCount a number (79f9f593b8)
+//   - Log: TimeKey, Component, Level, Code, Message required on add (7c466cee05)
 //
 // Run: tests/run.sh test_api_model_rules.php
 
@@ -313,5 +317,35 @@ check('add Percent, thresholds over 100 measured on the new Coords',
   saving(Model\Zone::class, array('MonitorId' => 2, 'Name' => 'z', 'Coords' => $square, 'MinBlobPixels' => 2500000)),
   array('MonitorId' => 2, 'Name' => 'z', 'Coords' => '0.00,0.00 50.00,0.00 50.00,50.00 0.00,50.00', 'MinBlobPixels' => 100, 'NumCoords' => 4, 'Area' => 2500.0));
 check('edit a Pixels zone, a threshold over 100: kept', saving(Model\Zone::class, array('MinAlarmPixels' => 400), 2), array('MinAlarmPixels' => 400));
+
+echo "Config\n";
+check('a Value not an integer', errors(Model\Config::class, array('Value' => '5x'), 'ZM_INT'), array('Value' => array('ZM_INT must be a valid integer')));
+check('an integer', errors(Model\Config::class, array('Value' => '-12'), 'ZM_INT'), 'saved');
+check('empty, the default not empty', errors(Model\Config::class, array('Value' => ''), 'ZM_INT'), array('Value' => array('ZM_INT must be a valid integer')));
+check('empty, the default empty', errors(Model\Config::class, array('Value' => ''), 'ZM_HEX'), 'saved');
+check('the stored invalid Value, unchanged', errors(Model\Config::class, array('Value' => 'zz'), 'ZM_HEX'), 'saved');
+check('not hexadecimal', errors(Model\Config::class, array('Value' => 'zy'), 'ZM_HEX'), array('Value' => array('ZM_HEX must be a valid hexadecimal')));
+check('hexadecimal', errors(Model\Config::class, array('Value' => '0x1F'), 'ZM_HEX'), 'saved');
+check('a string option takes anything', errors(Model\Config::class, array('Value' => 'x y'), 'ZM_TEXT'), 'saved');
+
+echo "Notification\n";
+check('add without Token and Platform', errors(Model\Notification::class, array('UserId' => 1)),
+  array('Token' => array('Token is required'), 'Platform' => array('Platform must be android, ios, or web')));
+check('add, a Token registered', errors(Model\Notification::class, array('Token' => 'tok', 'Platform' => 'ios')),
+  array('Token' => array('Token is already registered')));
+check('edit 2 to the Token of 1', errors(Model\Notification::class, array('Token' => 'tok'), 2), array('Token' => array('Token is already registered')));
+check('edit 1 keeping its Token', errors(Model\Notification::class, array('Token' => 'tok'), 1), 'saved');
+// -1 and 'x' also fail the column checks (unsigned, a number); the model's message follows them.
+$e = errors(Model\Notification::class, array('Interval' => '-1', 'BadgeCount' => 'x'), 1);
+check('Interval -1, BadgeCount x', array(in_array('Interval must be a non-negative integer', $e['Interval'] ?? array(), true),
+  in_array('BadgeCount must be a number', $e['BadgeCount'] ?? array(), true)), array(true, true));
+check('Interval 1.5', errors(Model\Notification::class, array('Interval' => '1.5'), 1), array('Interval' => array('Interval must be a non-negative integer')));
+check('Interval 0, BadgeCount 3', errors(Model\Notification::class, array('Interval' => '0', 'BadgeCount' => '3'), 1), 'saved');
+
+echo "Log\n";
+check('add with a Message only', array_keys((array)errors(Model\Log::class, array('Message' => 'm'))),
+  array('TimeKey', 'Component', 'Level', 'Code'));
+check('add', errors(Model\Log::class, array('TimeKey' => '1700000000.5', 'Component' => 'web', 'Level' => 0, 'Code' => 'INF',
+  'Message' => 'm')), 'saved');
 
 done();

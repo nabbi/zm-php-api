@@ -36,6 +36,10 @@ $db->table('Config', array('Id' => 'smallint(5) unsigned', 'Name' => 'varchar(32
     return array(array('COUNT(*)' => isset($rows[$p[0]]) ? 1 : 0));
   })
   ->on('/^SELECT `Name` FROM `Config` WHERE `Id` = \?/', array())
+  // The stored row the Value rule looks at (these options have no Type: not checked)
+  ->on('/^SELECT \* FROM `Config` WHERE `Name` = \?/', function ($sql, $p) use ($rows) {
+    return isset($rows[$p[0]]) ? array($rows[$p[0]]) : array();
+  })
   ->on('/FROM `Config` AS `Config`/', function ($sql, $p) use ($rows) {
     if (!isset($rows[$p[0]])) return array();
     $row = array();

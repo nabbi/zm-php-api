@@ -33,7 +33,7 @@ $resources = array(
   'camera_models' => array('CameraModel', 'Models', array('Name' => 'x', 'ManufacturerId' => 1), 'The model could not be deleted.'),
   'manufacturers' => array('Manufacturer', 'Manufacturers', array('Name' => 'x'), 'The manufacturer could not be deleted.'),
   'zone_presets' => array('ZonePreset', 'ZonePresets', array('Name' => 'x'), 'The zone preset could not be deleted.'),
-  'logs' => array('Log', 'Logs', array('Message' => 'x'), 'The log could not be deleted.'),
+  'logs' => array('Log', 'Logs', array('Message' => 'x', 'Component' => 'x', 'Level' => 1, 'Code' => 'x'), 'The log could not be deleted.'),
   'encoder_templates' => array('EncoderTemplate', 'EncoderTemplates', array('Name' => 'x', 'Encoder' => 'libx264', 'Params' => 'x'), null),
   'roles' => array('Role', 'User_Roles', array('Name' => 'x'), 'The role could not be deleted.'),
   'states' => array('State', 'States', array('Name' => 'x', 'Definition' => ''), 'The state could not be deleted.'),

@@ -13,4 +13,13 @@ class Log extends Model {
   const PRIMARY_KEY = 'TimeKey';
 
   public $recursive = 1;
+
+  // The NOT NULL columns without a default (master 7c466cee05).
+  protected $validate = array(
+    'TimeKey' => array('rule' => 'numeric', 'required' => true),
+    'Component' => array('rule' => 'notBlank', 'required' => true),
+    'Level' => array('rule' => 'numeric', 'required' => true),
+    'Code' => array('rule' => 'notBlank', 'required' => true),
+    'Message' => array('rule' => 'notBlank', 'required' => true),
+  );
 }

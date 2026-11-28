@@ -31,8 +31,9 @@ $db->on('/FROM Users WHERE Enabled=1 AND Username=\?/', function ($sql, $p) use 
   ->on('/^SELECT 1 FROM Sessions WHERE id = :id/', function ($sql, $p) use (&$sessions) {
     return isset($sessions[$p[0]]) ? array(array(1)) : array();
   })
-  ->on('/^SELECT data FROM Sessions WHERE id = :id/', function ($sql, $p) use (&$sessions) {
-    return isset($sessions[$p[0]]) ? array(array('data' => $sessions[$p[0]])) : array();
+  // Master's handler also reads access (it skips rewriting a fresh, unchanged session).
+  ->on('/^SELECT data(, access)? FROM Sessions WHERE id = :id/', function ($sql, $p) use (&$sessions) {
+    return isset($sessions[$p[0]]) ? array(array('data' => $sessions[$p[0]], 'access' => 0)) : array();
   })
   ->on('/^REPLACE INTO Sessions/', function ($sql, $p) use (&$sessions) { $sessions[$p[0]] = $p[2]; return array(); })
   ->on('/^DELETE FROM Sessions WHERE Id = :id/', function ($sql, $p) use (&$sessions) { unset($sessions[$p[0]]); return array(); })
@@ -66,7 +67,10 @@ $args = \ZM\Api\Auth::zmuCredentials();
 check('a token, nothing else', preg_match("/^ -T '[^']+'$/", $args), 1);
 check('not the password', strpos($args, $password), false);
 preg_match("/^ -T '([^']+)'$/", $args, $m);
-$claims = (array)\Firebase\JWT\JWT::decode($m[1], ZM_AUTH_HASH_SECRET, array('HS256'));
+// php-jwt 7 (master) takes a Key; 5.x (1.38) the secret and a list of algorithms.
+$claims = (array)(class_exists('\\Firebase\\JWT\\Key')
+  ? \Firebase\JWT\JWT::decode($m[1], new \Firebase\JWT\Key(ZM_AUTH_HASH_SECRET, 'HS256'))
+  : \Firebase\JWT\JWT::decode($m[1], ZM_AUTH_HASH_SECRET, array('HS256')));
 check('an access token for the session user', array($claims['user'], $claims['type']), array('admin', 'access'));
 check('that expires within a minute', $claims['exp'] - $claims['iat'] <= 60, true);
 

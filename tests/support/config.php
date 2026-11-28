@@ -13,7 +13,12 @@ defined('ZM_OPT_USE_AUTH') or define('ZM_OPT_USE_AUTH', true);
 defined('ZM_OPT_USE_LEGACY_API_AUTH') or define('ZM_OPT_USE_LEGACY_API_AUTH', false);
 defined('ZM_AUTH_TYPE') or define('ZM_AUTH_TYPE', 'builtin');
 defined('ZM_AUTH_RELAY') or define('ZM_AUTH_RELAY', 'hashed');
-defined('ZM_AUTH_HASH_SECRET') or define('ZM_AUTH_HASH_SECRET', 'api-unit-test-secret');
+defined('ZM_AUTH_HASH_SECRET') or define('ZM_AUTH_HASH_SECRET', 'api-unit-test-secret-at-least-32-bytes');  // php-jwt 7 refuses an HMAC key under 32 bytes
+// Master defines the shipped secret in config.php.in (before loadConfig()), 1.38 in auth.php.
+if (!defined('ZM_AUTH_HASH_SECRET_DEFAULT')
+    and strpos((string)@file_get_contents(__DIR__.'/../../../web/includes/config.php.in'), "define('ZM_AUTH_HASH_SECRET_DEFAULT'") !== false) {
+  define('ZM_AUTH_HASH_SECRET_DEFAULT', '...Change me to something unique...');
+}
 defined('ZM_AUTH_HASH_TTL') or define('ZM_AUTH_HASH_TTL', 2);
 defined('ZM_AUTH_HASH_LOGINS') or define('ZM_AUTH_HASH_LOGINS', false);
 defined('ZM_AUTH_HASH_IPS') or define('ZM_AUTH_HASH_IPS', false);

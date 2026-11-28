@@ -508,6 +508,8 @@ class Auth {
     if (!self::originShape($origin)) return false;
     $host = parse_url($origin, PHP_URL_HOST);
     if (!$host) return false;
+    // parse_url() keeps the brackets of an IPv6 host; a Hostname may or may not.
+    $host = trim($host, '[]');
     $allowed = array();
     if (count((array)$Servers)) {
       foreach ($Servers as $Server) {
@@ -518,7 +520,7 @@ class Auth {
       $allowed[] = parse_url('http://'.$_SERVER['HTTP_HOST'], PHP_URL_HOST);
     }
     foreach ($allowed as $name) {
-      if ($name and !strcasecmp($host, $name)) return true;
+      if ($name and !strcasecmp($host, trim($name, '[]'))) return true;
     }
     return false;
   }

@@ -1,8 +1,9 @@
 <?php
 namespace ZM\Api\Controller;
 
+use ZM\Api\Db\Db;
 use ZM\Api\Http\BadRequestException;
-use ZM\Api\Http\Response;
+use ZM\Api\Http\InternalErrorException;
 use ZM\Api\Http\UnauthorizedException;
 use ZM\Api\Paginator;
 
@@ -42,18 +43,19 @@ class UsersController extends CrudController {
   }
 
   /**
-   * {"message": "Saved"}. Validation failures (no or duplicate Username, no
-   * Password) answer 400 with {"message": {field: [messages]}}.
+   * {"message": "Saved", "id": <new id>}. Validation failures (no or duplicate
+   * Username, no Password) answer 400 {"message": {field: [messages]}, "id": null}.
    */
   public function add() {
-    if (!$this->request->is('POST')) return array('message' => 'Add without post data');
+    if (!$this->request->is('POST')) throw new BadRequestException('POST required');
     $this->requireEdit();
     $this->model->id = null;
     $data = $this->withoutPrimaryKey($this->request->data);
     $this->requireLanguage($data);
-    return $this->saveAnswer($data, null);
+    return $this->addAnswer($data);
   }
 
+  /** {"message": "Saved"}, or 400 with the field errors ("Error" for a self edit with nothing it may change). */
   public function edit($id = null) {
     global $user;
     $self = ($user and $user->Id() == $id and ZM_USER_SELF_EDIT);
@@ -61,18 +63,21 @@ class UsersController extends CrudController {
       throw new UnauthorizedException('Insufficient Privileges');
     }
     $this->requireExists($id);
-    // Only a POST or PUT changes anything; any other method answers this.
-    if (!$this->request->is('POST') and !$this->request->is('PUT')) return array('message' => null);
+    $this->allowMethod('POST', 'PUT');
     $data = $this->withoutPrimaryKey($this->request->data);
     if ($user and $user->System() != 'Edit') {
       $data = array('User' => $this->selfEditable($data));
-      if (!count($data['User'])) return array('message' => 'Error');
+      if (!count($data['User'])) return $this->saveFailed(array(), array());
     }
     $this->requireLanguage($data);
-    return $this->saveAnswer($data, $id);
+    return $this->editAnswer($data, $id);
   }
 
-  /** A user can't delete their own account. */
+  /**
+   * A user can't delete their own account. Their preferences go first
+   * (User_Preferences has no cascade), in one transaction with the user, so a
+   * failed delete keeps them (master fafb443170, ca30622be7); 500 if it failed.
+   */
   public function delete($id = null) {
     global $user;
     if ($user and ($user->System() != 'Edit' or $user->Id() == $id)) {
@@ -80,8 +85,13 @@ class UsersController extends CrudController {
     }
     $this->requireExists($id);
     $this->allowMethod('POST', 'DELETE');
-    return array('message' => $this->model->delete($id)
-      ? 'The user has been deleted.' : 'The user could not be deleted. Please, try again.');
+    $model = $this->model;
+    $deleted = Db::transaction(function () use ($model, $id) {
+      Db::execute('DELETE FROM `User_Preferences` WHERE `UserId` = ?', array($id));
+      return $model->delete($id);
+    });
+    if (!$deleted) throw new InternalErrorException('The user could not be deleted.');
+    return array('message' => 'The user has been deleted.');
   }
 
   /** True for users/view or users/edit of the logged in user's own record while ZM_USER_SELF_EDIT is on. */
@@ -122,13 +132,5 @@ class UsersController extends CrudController {
         or !is_file(ZM_PATH_WEB.'/lang/'.$language.'.php')) {
       throw new BadRequestException('Invalid Language');
     }
-  }
-
-  private function saveAnswer(array $data, $id) {
-    if ($this->model->save($data, $id)) return array('message' => 'Saved');
-    if ($this->model->validationErrors) {
-      return Response::data(array('message' => $this->model->validationErrors), $this->request->format, 400);
-    }
-    return array('message' => 'Error');
   }
 }

@@ -15294,7 +15294,7 @@
           "Tags"
         ],
         "summary": "List tags",
-        "description": "Needs: Events View.",
+        "description": "Each tag carries Events, the number of its events on monitors the user may view; the list of tags itself is not limited.\n\nNeeds: Events View.",
         "x-zm-action": "Tags::index",
         "x-zm-permissions": [
           "Events View"
@@ -15591,7 +15591,7 @@
           "Tags"
         ],
         "summary": "List tags",
-        "description": "Needs: Events View.",
+        "description": "Each tag carries Events, the number of its events on monitors the user may view; the list of tags itself is not limited.\n\nNeeds: Events View.",
         "parameters": [
           {
             "name": "filters",
@@ -21339,6 +21339,10 @@
               "string",
               "null"
             ]
+          },
+          "Events": {
+            "type": "integer",
+            "description": "In the tags index: the number of the tag's events on monitors the user may view (master a66cf0bfeb)"
           }
         },
         "description": "A `Tag` row. Which fields appear depends on the action and the ZoneMinder version."

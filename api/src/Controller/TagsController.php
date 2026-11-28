@@ -12,6 +12,8 @@ use ZM\Api\Model\Tag;
  * tags/index/Events.Id:<id>[,<id>...] lists the tags of those events, each with
  * the event it is on (Events_Tags.EventId), limited to the monitors the user may
  * view. Events are tagged with Tag[EventIds]=1,2 or Event[]=1&Event[]=2.
+ * Each tag the index lists carries Events, the number of its events on monitors
+ * the user may view (master a66cf0bfeb); the list of tags itself is not limited.
  */
 class TagsController extends Controller {
   /** @var Tag */
@@ -53,7 +55,29 @@ class TagsController extends Controller {
       $monitors = $this->viewableMonitorCondition('Events.MonitorId');
       if (count($monitors)) $conditions[] = $monitors;
     }
-    return array('tags' => $this->model->find('all', $options));
+    $tags = $this->model->find('all', $options);
+    $counts = count($tags) ? $this->visibleEventCounts() : array();
+    foreach ($tags as &$tag) {
+      $tag['Tag']['Events'] = isset($counts[$tag['Tag']['Id']]) ? $counts[$tag['Tag']['Id']] : 0;
+    }
+    return array('tags' => $tags);
+  }
+
+  /** Tag id => the number of its events on monitors the user may view, from one grouped query. */
+  private function visibleEventCounts() {
+    $sql = 'SELECT `Events_Tags`.`TagId`, COUNT(`Events`.`Id`) AS `Events` FROM `Events_Tags`'
+      .' INNER JOIN `Events` ON `Events`.`Id` = `Events_Tags`.`EventId`';
+    $params = array();
+    $monitors = $this->viewableMonitorCondition('MonitorId');
+    if (count($monitors)) {
+      $params = array_values(array_map('intval', $monitors['MonitorId']));
+      $sql .= ' WHERE `Events`.`MonitorId` IN ('.implode(', ', array_fill(0, count($params), '?')).')';
+    }
+    $counts = array();
+    foreach (\ZM\Api\Db\Db::rows($sql.' GROUP BY `Events_Tags`.`TagId`', $params) as $row) {
+      $counts[$row['TagId']] = (int)$row['Events'];
+    }
+    return $counts;
   }
 
   /** tags/associations: each tag with the events it is on (Id, Name) that the user may view. */

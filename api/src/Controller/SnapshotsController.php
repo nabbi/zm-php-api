@@ -1,8 +1,8 @@
 <?php
 namespace ZM\Api\Controller;
 
+use ZM\Api\Http\InternalErrorException;
 use ZM\Api\Http\NotFoundException;
-use ZM\Api\Http\Response;
 use ZM\Api\Model\Snapshot;
 
 /**
@@ -47,36 +47,38 @@ class SnapshotsController extends Controller {
     return array('snapshot' => $this->filterContainedEvents($snapshot));
   }
 
+  /** {"message": "Saved", "id"}, or 400 {"message": the errors by field, "id": null}. */
   public function add() {
-    $this->allowMethod('POST');
+    $this->requirePost();
     $this->requirePermission('Snapshots', 'Edit');
     $eventIds = $this->requestAssociatedIds('Snapshot', 'EventIds', 'Event');
     if ($eventIds) $this->requireEventsView($eventIds);
     if (!$this->model->save($this->withEvents($this->request->data, $eventIds))) {
       \ZM\Error('Failed to save Snapshot');
-      throw new \ZM\Api\Http\BadRequestException('Invalid '.implode(', ', array_keys($this->model->validationErrors)));
+      return $this->saveFailed($this->model->validationErrors);
     }
-    return Response::nothing($this->request->format);
+    return $this->savedAnswer($this->model->id);
   }
 
-  /** {"snapshot": the snapshot as stored} */
+  /** {"message": "Saved", "snapshot": the snapshot as stored}; 400 with the errors by field. */
   public function edit($id = null) {
     $this->requireExists($id);
-    if ($this->request->is('POST') or $this->request->is('PUT')) {
-      $this->requirePermission('Snapshots', 'Edit');
-      $eventIds = $this->requestAssociatedIds('Snapshot', 'EventIds', 'Event');
-      if ($eventIds !== null) $this->requireEventLinkChanges('Snapshots_Events', 'SnapshotId', $id, $eventIds);
-      $this->model->save($this->withEvents($this->request->data, $eventIds), $id);
-    }
-    return array('snapshot' => $this->model->find('first', array('conditions' => array('Snapshot.Id' => $id), 'recursive' => -1)));
+    $this->allowMethod('POST', 'PUT');
+    $this->requirePermission('Snapshots', 'Edit');
+    $eventIds = $this->requestAssociatedIds('Snapshot', 'EventIds', 'Event');
+    if ($eventIds !== null) $this->requireEventLinkChanges('Snapshots_Events', 'SnapshotId', $id, $eventIds);
+    $saved = $this->model->save($this->withEvents($this->request->data, $eventIds), $id);
+    $row = $this->model->find('first', array('conditions' => array('Snapshot.Id' => $id), 'recursive' => -1));
+    if ($saved === false) return $this->saveFailed($this->model->validationErrors, array('snapshot' => $row));
+    return array('message' => 'Saved', 'snapshot' => $row);
   }
 
   public function delete($id = null) {
     $this->requireExists($id);
     $this->allowMethod('POST', 'DELETE');
     $this->requirePermission('Snapshots', 'Edit');
-    $this->model->delete($id);
-    return Response::nothing($this->request->format);
+    if (!$this->model->delete($id)) throw new InternalErrorException('The snapshot could not be deleted.');
+    return $this->deletedAnswer();
   }
 
   private function requireExists($id) {

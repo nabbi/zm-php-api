@@ -38,6 +38,8 @@ rule; `docs/compatibility.md` lists every difference.
   `monitors/<id>/control`), snapshots from `MonitorIds` (master only), and
   an event count per tag.
 - CORS matches an IPv6 Origin.
+- Filter operators are master's list: AND, &&, &, ~, ^, DIV, -, %, MOD, +,
+  SOUNDS LIKE and NOT IN are a 400 (66534da715).
 
 ## 2.0.0-rc.1 (2026-11-08)
 

@@ -40,6 +40,15 @@ use ZM\Api\Http\BadRequestException;
  */
 class Filter {
   const NOT_FILTERS = array('p', 'sort', 'page', 'limit', 'token', 'direction');
+  /**
+   * Operators a filter may name: master 8df02cd79's list
+   * (FilterComponent::$twoOperandSQLOperands). NOT IN is not one; `!=` with a
+   * list is.
+   */
+  const OPERATORS = array(
+    '=', '/', '<=>', '>', '>=', 'IS', 'IS NOT', '<<', '<', '<=', 'LIKE', '!=', '<>',
+    'NOT LIKE', 'NOT REGEXP', 'REGEXP', '>>', 'RLIKE', 'IN',
+  );
 
   /**
    * @param array $named the request's named arguments
@@ -63,7 +72,7 @@ class Filter {
         throw new BadRequestException('Invalid argument before `:`: '.$lhs);
       }
       $operator = isset($m['operator']) ? strtoupper(trim($m['operator'])) : '';
-      if ($operator !== '' and !in_array($operator, Db\Conditions::OPERATORS, true)) {
+      if ($operator !== '' and !in_array($operator, self::OPERATORS, true)) {
         throw new BadRequestException('Invalid operator: '.$operator);
       }
       $field = self::column($m['field'], $model, $joined, $bare, $hidden);

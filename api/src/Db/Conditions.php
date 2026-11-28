@@ -30,11 +30,15 @@ use ZM\Api\Http\BadRequestException;
  * ambiguous in a query that joins other tables.
  */
 class Conditions {
-  /** Operators a condition key may carry after its field name. */
+  /**
+   * Operators a condition key may carry after its field name: the filter
+   * operators (\ZM\Api\Filter::OPERATORS) plus NOT IN for the API's own
+   * conditions. AND, &&, &, ~, ^, DIV, -, %, MOD, + and SOUNDS LIKE are gone,
+   * as on master (66534da715).
+   */
   const OPERATORS = array(
     '=', '!=', '<>', '<=>', '>', '>=', '<', '<=', 'LIKE', 'NOT LIKE', 'IN', 'NOT IN',
-    'IS', 'IS NOT', 'REGEXP', 'NOT REGEXP', 'RLIKE', 'SOUNDS LIKE',
-    'AND', '&&', '&', '~', '^', 'DIV', '/', '<<', '>>', '-', '+', '%', 'MOD',
+    'IS', 'IS NOT', 'REGEXP', 'NOT REGEXP', 'RLIKE', '/', '<<', '>>',
   );
   /** Values IS / IS NOT take as SQL keywords. */
   const IS_KEYWORDS = array('NULL', 'TRUE', 'FALSE', 'UNKNOWN');

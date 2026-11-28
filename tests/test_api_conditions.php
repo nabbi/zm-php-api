@@ -79,6 +79,9 @@ $hostile = "1' OR '1'='1";
 check('a quote in a value is bound', where(array('Name' => $hostile)), array('`Event`.`Name` = ?', array($hostile)));
 check('values in a list are bound', where(array('Id' => array($hostile))), array('`Event`.`Id` IN (?)', array($hostile)));
 check('unknown operator', where(array('Id OR 1=1 --' => 1)), 'refused: Invalid operator: OR 1=1 --');
+foreach (array('AND', '&&', '&', '~', '^', 'DIV', '-', '%', 'MOD', '+', 'SOUNDS LIKE') as $op) {
+  check("operator $op refused (master 66534da715)", where(array("Id $op" => 1)), "refused: Invalid operator: $op");
+}
 check('field with a quote', where(array("Id`" => 1)), 'refused: Invalid field: Id`');
 check('field with a paren', where(array('SLEEP(1)' => 1)), 'refused: Invalid field: SLEEP(1)');
 check('field with three parts', where(array('a.b.c' => 1)), 'refused: Invalid field: a.b.c');

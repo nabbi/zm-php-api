@@ -74,6 +74,14 @@ check('column of the wrong model', run(array('Manufacturer.Type' => '1')), '400 
 check('two-level alias', run(array('A.Monitor.Id' => '1')), '400 Unknown filter field: A.Monitor.Id');
 check('groupid in another case is not the join', run(array('groupid' => '1')), '400 Unknown filter field: groupid');
 check('operator allow list applies', run(array('Id OR' => '1')), '400 Invalid operator: OR');
+// The operators master 8df02cd79 lists (66534da715 dropped AND, &&, &, ~, ^,
+// DIV, -, %, MOD, +, SOUNDS LIKE: they always failed); every other one is a 400.
+foreach (array('=', '/', '<=>', '>', '>=', '<<', '<', '<=', 'LIKE', '!=', '<>', 'NOT LIKE', 'NOT REGEXP', 'REGEXP', '>>', 'RLIKE') as $op) {
+  check("operator $op is applied", run(array("Id $op" => '1')), array("Monitor.Id $op" => ($op === 'LIKE' ? '%1%' : '1')));
+}
+foreach (array('AND', '&&', '&', '~', '^', 'DIV', '-', '%', 'MOD', '+', 'SOUNDS LIKE', 'NOT IN', '|', '||', 'XOR', '*', 'NOT', '!') as $op) {
+  check("operator $op is a 400", run(array("Id $op" => '1')), "400 Invalid operator: $op");
+}
 check('invalid characters rejected', run(array(';Id' => '1')), '400 Invalid argument before `:`: ;Id');
 check('backtick rejected', run(array('Id`' => '1')), '400 Invalid operator: `');
 

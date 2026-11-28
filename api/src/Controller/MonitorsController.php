@@ -35,10 +35,12 @@ class MonitorsController extends Controller {
   /**
    * The monitors the user may view, each with Manufacturer, CameraModel,
    * Monitor_Status and Event_Summary. Name:value filters, including
-   * GroupId:<id> for the members of a group.
+   * GroupId:<id> for the members of a group. Deleted monitors are left out
+   * unless a filter names Deleted (master 42a2345a88).
    */
   public function index() {
     $conditions = \ZM\Api\Filter::conditions($this->route->named, $this->model, array('joined' => true, 'bare' => array('GroupId')));
+    if (!$this->filtersOnDeleted()) $conditions[] = array('Monitor.Deleted' => 0);
     $options = array('conditions' => $conditions, 'recursive' => 0);
     if ($this->filtersOnGroup($conditions)) {
       $options['joins'] = array(array('table' => 'Groups_Monitors',
@@ -131,6 +133,9 @@ class MonitorsController extends Controller {
     if ($user and $user->System() != 'Edit') throw new UnauthorizedException('Insufficient privileges');
     $this->allowMethod('POST', 'DELETE');
     $monitor = new \ZM\Monitor($id);
+    // Already deleted: the row stays for an undelete, with its zones, but there is
+    // nothing left to delete (master 2922c1bee3).
+    if ($monitor->Deleted()) throw new NotFoundException('Invalid monitor');
     if (!$monitor->delete()) throw new InternalErrorException('The monitor could not be deleted.');
     return $this->deletedAnswer();
   }
@@ -151,6 +156,8 @@ class MonitorsController extends Controller {
   public function alarm() {
     $id = $this->named('id');
     if (!$this->model->exists($id)) throw new NotFoundException('Invalid monitor');
+    // A deleted monitor has no alarms to change (master 99a6d95957).
+    if ((new \ZM\Monitor($id))->Deleted()) throw new NotFoundException('Invalid monitor');
     $commands = array('on' => array('-a', '-v'), 'off' => array('-c', '-v'), 'disable' => array('-n', '-v'),
       'status' => array('-s', '')); // -v gives wrong output with -s
     $cmd = strtolower((string)$this->named('command'));
@@ -235,10 +242,14 @@ class MonitorsController extends Controller {
 
   // ------------------------------------------------------------------ helpers
 
-  /** @throws NotFoundException|UnauthorizedException unless the user may view (or edit) monitor $id */
+  /**
+   * @throws NotFoundException|UnauthorizedException unless monitor $id exists, isn't
+   * deleted (master 99a6d95957) and the user may view (or edit) it
+   */
   private function monitorFor($id, $forEdit) {
     if (!$this->model->exists($id)) throw new NotFoundException('Invalid monitor');
     $row = $this->model->find('first', array('conditions' => array('Monitor.Id' => $id), 'recursive' => -1));
+    if (!empty($row['Monitor']['Deleted'])) throw new NotFoundException('Invalid monitor');
     $monitor = new \ZM\Monitor($row['Monitor']);
     if ($forEdit ? !$monitor->canEdit() : !$monitor->canView()) throw new UnauthorizedException('Insufficient Privileges');
   }
@@ -254,6 +265,14 @@ class MonitorsController extends Controller {
     $fields = array('Id', 'Type', 'Capturing', 'Device', 'ServerId');
     $row = $this->model->find('first', array('fields' => $fields, 'conditions' => array('Monitor.Id' => $id), 'recursive' => -1));
     return $row['Monitor'];
+  }
+
+  /** Whether a named filter is on Deleted (Deleted:1, Monitor.Deleted >=:0, ...), as master tests it. */
+  private function filtersOnDeleted() {
+    foreach (array_keys($this->route->named) as $attribute) {
+      if (preg_match('/^(Monitor\.)?Deleted\b/i', trim($attribute))) return true;
+    }
+    return false;
   }
 
   private function filtersOnGroup(array $conditions) {

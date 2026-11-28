@@ -8210,7 +8210,7 @@
           "Monitors"
         ],
         "summary": "List monitors",
-        "description": "The monitors the user may view, each with Manufacturer, CameraModel, Monitor_Status and Event_Summary. Name:value filters, including GroupId:<id> for the members of a group.",
+        "description": "The monitors the user may view, each with Manufacturer, CameraModel, Monitor_Status and Event_Summary. Name:value filters, including GroupId:<id> for the members of a group. Deleted monitors are left out unless a filter names Deleted (master 42a2345a88).",
         "x-zm-action": "Monitors::index",
         "responses": {
           "200": {
@@ -8672,6 +8672,16 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Not found: `Invalid monitor`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -8738,6 +8748,16 @@
           },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: `Invalid monitor`",
             "content": {
               "application/json": {
                 "schema": {
@@ -8829,6 +8849,16 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Not found: `Invalid monitor`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -8911,6 +8941,16 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Not found: `Invalid monitor`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -8986,6 +9026,16 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Not found: `Invalid monitor`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -9029,6 +9079,16 @@
               }
             }
           },
+          "404": {
+            "description": "Not found: `Invalid monitor`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "500": {
             "description": "The delete failed",
             "content": {
@@ -9049,7 +9109,7 @@
           "Monitors"
         ],
         "summary": "List monitors",
-        "description": "The monitors the user may view, each with Manufacturer, CameraModel, Monitor_Status and Event_Summary. Name:value filters, including GroupId:<id> for the members of a group.",
+        "description": "The monitors the user may view, each with Manufacturer, CameraModel, Monitor_Status and Event_Summary. Name:value filters, including GroupId:<id> for the members of a group. Deleted monitors are left out unless a filter names Deleted (master 42a2345a88).",
         "parameters": [
           {
             "name": "filters",

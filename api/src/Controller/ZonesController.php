@@ -38,8 +38,9 @@ class ZonesController extends Controller {
     return array('zones' => $this->model->find('all', $options));
   }
 
-  /** zones/forMonitor/<monitor id> */
+  /** zones/forMonitor/<monitor id>; 404 for a deleted monitor (master a6a3a0bb1c). */
   public function forMonitor($id = null) {
+    $this->requireLiveMonitor($id);
     $this->requireMonitorView($id);
     return array('zones' => $this->model->find('all', array('conditions' => array('MonitorId' => $id), 'recursive' => -1)));
   }
@@ -62,6 +63,7 @@ class ZonesController extends Controller {
     $monitorId = $this->requestMonitorId();
     if ($monitorId === null) throw new BadRequestException('MonitorId is required');
     $this->requireMonitorEdit($monitorId);
+    $this->requireLiveMonitor($monitorId);
     $zone = $this->model->save($this->withoutId($this->request->data));
     if (!$zone) {
       return Response::data(array('message' => $this->model->validationErrors ? $this->model->validationErrors : 'Error: ',
@@ -109,6 +111,12 @@ class ZonesController extends Controller {
     $monitorId = $this->requestField('Zone', 'MonitorId');
     if ($monitorId !== null and !is_scalar($monitorId)) throw new BadRequestException('MonitorId must be a number');
     return $monitorId;
+  }
+
+  /** @throws NotFoundException for no such monitor or a deleted one (master a6a3a0bb1c) */
+  private function requireLiveMonitor($id) {
+    $monitor = new \ZM\Monitor($id);
+    if (!$monitor->Id() or $monitor->Deleted()) throw new NotFoundException('Invalid monitor');
   }
 
   private function zoneMonitorId($id) {

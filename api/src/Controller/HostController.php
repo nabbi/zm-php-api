@@ -146,7 +146,8 @@ class HostController extends Controller {
       // Digits only: MySQL would find monitor 1 for '1/../../root', and the value
       // is part of the path du measures.
       if (!ctype_digit((string)$mid)) throw new NotFoundException('Invalid monitor');
-      $monitor = \ZM\Monitor::find_one(array('Id' => $mid));
+      // A deleted monitor is no monitor here (master 4f011a8f9b).
+      $monitor = \ZM\Monitor::find_one(array('Id' => $mid, 'Deleted' => 0));
       if (!$monitor) throw new NotFoundException('Invalid monitor');
       if (!$monitor->canView()) throw new UnauthorizedException('Insufficient Privileges');
     }
@@ -158,7 +159,7 @@ class HostController extends Controller {
       $usage = shell_exec('du -s0 '.escapeshellarg($dir.'/'.(int)$monitor->Id())." | awk '{print \$1}'");
     } else {
       $usage = array();
-      foreach (dbFetchAll('SELECT `Id`, `Name`, `WebColour` FROM `Monitors`') as $row) {
+      foreach (dbFetchAll('SELECT `Id`, `Name`, `WebColour` FROM `Monitors` WHERE `Deleted` = 0') as $row) {
         $monitor = new \ZM\Monitor($row['Id']);
         if (!$monitor->canView()) continue;
         $space = shell_exec('du -s0 '.escapeshellarg($dir.'/'.$row['Id'])." | awk '{print \$1}'");

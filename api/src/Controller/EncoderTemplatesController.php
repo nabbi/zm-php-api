@@ -1,6 +1,7 @@
 <?php
 namespace ZM\Api\Controller;
 
+use ZM\Api\Http\BadRequestException;
 use ZM\Api\Http\Response;
 
 /**
@@ -21,7 +22,13 @@ class EncoderTemplatesController extends CrudController {
   public function index() {
     $conditions = array();
     $encoder = $this->request->query('Encoder');
-    if (!empty($encoder)) $conditions['EncoderTemplate.Encoder'] = $encoder;
+    if (!empty($encoder)) {
+      // A name or a list of names (master fabd8819ae).
+      foreach ((array)$encoder as $name) {
+        if (is_array($name)) throw new BadRequestException('Encoder must be a name or a list of names');
+      }
+      $conditions['EncoderTemplate.Encoder'] = $encoder;
+    }
     return array(static::PLURAL => $this->model->find('all', array(
       'conditions' => $conditions,
       'order' => array('EncoderTemplate.Encoder' => 'ASC', 'EncoderTemplate.Name' => 'ASC'),

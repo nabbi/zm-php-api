@@ -11,6 +11,7 @@
 namespace ZM\Api;
 
 use ZM\Api\Db\Model;
+use ZM\Api\Http\BadRequestException;
 use ZM\Api\Http\NotFoundException;
 
 /**
@@ -43,8 +44,10 @@ class Paginator {
    * @param array $query the query string
    * @return array (rows, pagination block)
    * @throws NotFoundException for a page past the last one
+   * @throws BadRequestException for a list in sort or direction
    */
   public function paginate(Model $model, array $named, array $query, array $extraConditions = array()) {
+    self::requireScalarSort($named, $query);
     $defaults = $this->settings;
     $request = ($defaults['paramType'] == 'querystring') ? $query : $named;
     $options = array_merge($defaults, array_intersect_key($request, array_flip(self::WHITELIST)));
@@ -99,6 +102,19 @@ class Paginator {
     );
     if ($requestedPage > $page) throw new NotFoundException('Not Found');
     return array($rows, $paging);
+  }
+
+  /**
+   * A list for sort or direction, named or in the query string, is a 400
+   * (master fa28222141), whichever paramType reads them.
+   * @throws BadRequestException
+   */
+  public static function requireScalarSort(array $named, array $query) {
+    foreach (array($named, $query) as $params) {
+      foreach (array('sort', 'direction') as $key) {
+        if (isset($params[$key]) and !is_string($params[$key])) throw new BadRequestException($key.' must be a single value');
+      }
+    }
   }
 
   /** sort/direction from the request become the order, if sort names a column. */

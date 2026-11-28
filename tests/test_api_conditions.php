@@ -57,7 +57,11 @@ check('empty NOT IN matches all', where(array('Id NOT IN' => array())), array('1
 check('null: IS NULL', where(array('EndDateTime' => null)), array('`Event`.`EndDateTime` IS NULL', array()));
 check('null with !=: IS NOT NULL', where(array('EndDateTime !=' => null)), array('`Event`.`EndDateTime` IS NOT NULL', array()));
 check("IS NOT 'NULL' keyword", where(array('EndDateTime IS NOT' => 'null')), array('`Event`.`EndDateTime` IS NOT NULL', array()));
-check('IS with a non-keyword is bound', where(array('Name IS' => 'x')), array('`Event`.`Name` IS ?', array('x')));
+check('IS with a non-keyword: 400', where(array('Name IS' => 'x')), 'refused: Invalid value for IS: x');
+check('IS NOT with a non-keyword: 400', where(array('Name IS NOT' => '1')), 'refused: Invalid value for IS NOT: 1');
+check('IS TRUE keyword', where(array('Name IS' => 'true')), array('`Event`.`Name` IS TRUE', array()));
+check('a list in a list: 400', where(array('Id' => array(1, array(2)))), 'refused: Invalid value for Id: nested array');
+check('a list in a NOT IN list: 400', where(array('Id NOT IN' => array(array()))), 'refused: Invalid value for Id: nested array');
 
 echo "grouping\n";
 check('several terms AND, each parenthesised', where(array('MonitorId' => 1, 'Name' => 'a')),
@@ -79,7 +83,7 @@ check('field with a quote', where(array("Id`" => 1)), 'refused: Invalid field: I
 check('field with a paren', where(array('SLEEP(1)' => 1)), 'refused: Invalid field: SLEEP(1)');
 check('field with three parts', where(array('a.b.c' => 1)), 'refused: Invalid field: a.b.c');
 check('list with a scalar operator', where(array('Id >' => array(1))), 'refused: Invalid operator for a list: >');
-check('IS with a keyword-looking value plus SQL is bound', where(array('Name IS' => 'NULL OR 1=1')), array('`Event`.`Name` IS ?', array('NULL OR 1=1')));
+check('IS with a keyword-looking value plus SQL: 400', where(array('Name IS' => 'NULL OR 1=1')), 'refused: Invalid value for IS: NULL OR 1=1');
 
 echo "\n$passed passed, $failed failed\n";
 exit($failed ? 1 : 0);

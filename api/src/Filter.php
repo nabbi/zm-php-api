@@ -18,7 +18,8 @@ use ZM\Api\Http\BadRequestException;
  *   monitors/index/Function:Modect/Enabled:1.json      equality
  *   events/index/StartDateTime >=:2026-01-01.json      <field> <operator>:<value>
  *   monitors/index/Name LIKE:hik.json                  LIKE without % means "contains"
- *   events/index/MonitorId IN:1,2,3.json               IN takes a comma separated list
+ *   events/index/MonitorId IN:1,2,3.json               IN takes a comma separated list,
+ *                                                      also in parentheses: IN:(1,2,3)
  *   events/index/EndDateTime IS NOT:NULL.json          IS / IS NOT NULL
  *
  * Paging and auth parameters (page, limit, sort, direction, token, p) are not
@@ -68,8 +69,8 @@ class Filter {
       $field = self::column($m['field'], $model, $joined, $bare, $hidden);
       if ($operator == 'LIKE' and !is_array($value) and strpos($value, '%') === false) {
         $value = '%'.$value.'%';
-      } else if ($operator == 'IN' and !is_array($value)) {
-        $value = explode(',', $value);
+      } else if ($operator == 'IN') {
+        $value = self::inList($value);
       }
       $key = $field.($operator !== '' ? ' '.$operator : '');
       if (is_array($value)) {
@@ -79,6 +80,27 @@ class Filter {
       }
     }
     return $conditions;
+  }
+
+  /**
+   * IN's values: a comma separated list, in parentheses or not, or a list;
+   * blank terms dropped (master ab5f1bca2d).
+   * @throws BadRequestException when no value is left
+   */
+  private static function inList($value) {
+    $raw = $value;
+    if (!is_array($value)) {
+      $value = trim((string)$value);
+      if (strlen($value) >= 2 and $value[0] === '(' and substr($value, -1) === ')') $value = substr($value, 1, -1);
+      $value = explode(',', $value);
+    }
+    $list = array();
+    foreach ($value as $term) {
+      if (is_string($term)) $term = trim($term);
+      if ($term !== '' and $term !== null) $list[] = $term;
+    }
+    if (!count($list)) throw new BadRequestException('Invalid value for IN: '.(is_array($raw) ? 'array' : $raw));
+    return $list;
   }
 
   /** Alias.Column for a filter field (see the class comment), or a name from $bare. */

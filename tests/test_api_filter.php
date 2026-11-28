@@ -41,6 +41,12 @@ check('bare column is qualified', run(array('Name' => 'hikvision-1')), array('Mo
 check('operator is kept', run(array('Id >' => '0')), array('Monitor.Id >' => '0'));
 check('LIKE is kept, as contains', run(array('Name LIKE' => 'hik')), array('Monitor.Name LIKE' => '%hik%'));
 check('IN is kept', run(array('Id IN' => '1,2')), array(array('Monitor.Id IN' => array('1', '2'))));
+check('IN:(1,2) in parentheses', run(array('Id IN' => '(1, 2)')), array(array('Monitor.Id IN' => array('1', '2'))));
+check('IN drops blank terms', run(array('Id IN' => '1,,2,')), array(array('Monitor.Id IN' => array('1', '2'))));
+check('IN with a list, blanks dropped', run(array('Id IN' => array(' 3 ', ''))), array(array('Monitor.Id IN' => array('3'))));
+check('IN: with no value is a 400', run(array('Id IN' => '')), '400 Invalid value for IN: ');
+check('IN:() is a 400', run(array('Id IN' => '()')), '400 Invalid value for IN: ()');
+check('IN with an empty list is a 400', run(array('Id IN' => array(''))), '400 Invalid value for IN: array');
 check('Monitor.Field is accepted', run(array('Monitor.Deleted' => '0')), array('Monitor.Deleted' => '0'));
 check('column case follows the schema', run(array('enabled' => '1')), array('Monitor.Enabled' => '1'));
 check('alias case follows the model', run(array('monitor.name' => 'x')), array('Monitor.Name' => 'x'));

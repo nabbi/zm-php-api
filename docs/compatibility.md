@@ -60,6 +60,7 @@ Each answers where CakePHP failed; no client depends on the failure.
 | `monitors//1.json` | 404 | the view |
 | `events.json?sort=Id&direction=desc` without `limit`/`page` | order ignored | ordered |
 | `events/index/MonitorId in:3,5` (lowercase operator) | 400 | applied |
+| `events/index/Name IS:TRUE` (`IS`/`IS NOT` with `TRUE`, `FALSE` or `UNKNOWN`) | 400: only `NULL` (66534da715) | applied; any other value is a 400, as on master |
 | `configs/<Id>.json`, `PUT configs/<Id>.json` (pyzmNg `set_config`) | 404: CakePHP keys Config by Name | the option with that Id (or Name) |
 | `_method=put` (lowercase override) | kept as is, routes nowhere | upper-cased |
 | `?_=<n>` and credentials on `events.json` without named arguments | 400 / 500 (taken as filters) | ignored; other unknown parameters are a 400, as in CakePHP |

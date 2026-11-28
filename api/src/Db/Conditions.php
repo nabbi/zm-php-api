@@ -96,16 +96,22 @@ class Conditions {
       if ($op !== 'IN' and $op !== 'NOT IN') {
         throw new BadRequestException('Invalid operator for a list: '.$op);
       }
-      foreach ($value as $v) $this->params[] = $v;
+      foreach ($value as $v) {
+        // A list holds plain values; a list in it can't be bound (master 8e709bb9d5).
+        if (is_array($v) or is_object($v)) throw new BadRequestException('Invalid value for '.$field.': nested array');
+        $this->params[] = $v;
+      }
       return "$name $op (".implode(', ', array_fill(0, count($value), '?')).')';
     }
     if ($value === null) {
       return ($op === '!=' or $op === '<>' or $op === 'IS NOT') ? "$name IS NOT NULL" : "$name IS NULL";
     }
     if ($op === 'IS' or $op === 'IS NOT') {
-      if (in_array(strtoupper(trim($value)), self::IS_KEYWORDS, true)) {
-        return "$name $op ".strtoupper(trim($value));
+      // IS takes only a keyword; IS ? is a MySQL syntax error (master 66534da715).
+      if (!is_scalar($value) or !in_array(strtoupper(trim((string)$value)), self::IS_KEYWORDS, true)) {
+        throw new BadRequestException("Invalid value for $op: ".(is_scalar($value) ? $value : 'array'));
       }
+      return "$name $op ".strtoupper(trim($value));
     }
     if ($op === '') $op = '=';
     $this->params[] = $value;

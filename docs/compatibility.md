@@ -34,6 +34,7 @@ master, so where 1.38's CakePHP API differs from master's, it follows master:
 | `POST monitors` with a refused `Device` | `message` is `{"Device": ["..."]}` | `message` is a string, as master |
 | `monitors/alarm/.../command:on` with `cause=` | cause dropped, the event says "Forced Web" | the same: 1.38's zmu has no `--cause`, so it isn't passed (`Compat::zmuTakesCause()`). With a zmu that has it, the filtered cause is recorded |
 | `tags` add, edit, delete | 500 | they work, as on master |
+| `PUT configs/edit/ZM_AUTH_HASH_SECRET` with a Value shorter than 32 characters, or the shipped default | saved (1.38's php-jwt 5 takes any key) | 400, as on master (`Compat::authHashSecretValid()`), so the secret still works after an upgrade |
 
 The contract suite on 1.38 (see `testing.md`) differs from stock 1.38 in exactly
 these rows, and each answer equals master's.

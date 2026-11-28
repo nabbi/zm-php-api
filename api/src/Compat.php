@@ -187,6 +187,29 @@ final class Compat {
     }
   }
 
+  /** The shortest ZM_AUTH_HASH_SECRET accepted (see authHashSecretValid()). */
+  public static function authHashSecretMinLength() {
+    self::requireAuth();
+    return defined('ZM_AUTH_HASH_SECRET_MIN_LENGTH') ? ZM_AUTH_HASH_SECRET_MIN_LENGTH : 32;
+  }
+
+  /**
+   * Whether $secret may be saved as ZM_AUTH_HASH_SECRET: a string of at least
+   * authHashSecretMinLength() characters that isn't the shipped default.
+   *
+   * master (8f0c016ccf, 2026-11-09): authHashSecretValid() in auth.php; php-jwt
+   * 7 refuses an HS256 key shorter than 32 bytes, so a shorter secret turns
+   * token login off. 1.38: no such function (its php-jwt 5 takes any key);
+   * the same rule applies, so a secret set through the API keeps working
+   * after an upgrade to master.
+   */
+  public static function authHashSecretValid($secret) {
+    self::requireAuth();
+    if (function_exists('authHashSecretValid')) return authHashSecretValid($secret);
+    return is_string($secret) and strlen($secret) >= self::authHashSecretMinLength()
+      and (!defined('ZM_AUTH_HASH_SECRET_DEFAULT') or $secret !== ZM_AUTH_HASH_SECRET_DEFAULT);
+  }
+
   /**
    * At a login: a new session id, with nothing carried over from the session
    * the client brought (CWE-384), stored although the client sent no cookie.

@@ -1,7 +1,9 @@
 <?php
 namespace ZM\Api\Controller;
 
+use ZM\Api\Compat;
 use ZM\Api\Db\Db;
+use ZM\Api\Http\BadRequestException;
 use ZM\Api\Http\ForbiddenException;
 use ZM\Api\Http\NotFoundException;
 use ZM\Api\Http\Response;
@@ -114,14 +116,24 @@ class ConfigsController extends Controller {
     $data = $this->request->data;
     $record = (isset($data['Config']) and is_array($data['Config'])) ? $data['Config'] : $data;
     unset($record['Name'], $record['Id']);
+    // The secret signs the tokens: a short one turns token login off (master 8f0c016ccf).
+    // 1.38: refused there too, see Compat::authHashSecretValid().
+    if ($name === 'ZM_AUTH_HASH_SECRET' and isset($record['Value']) and !Compat::authHashSecretValid($record['Value'])) {
+      throw new BadRequestException(sprintf('ZM_AUTH_HASH_SECRET must be at least %d characters long',
+        Compat::authHashSecretMinLength()));
+    }
     $this->model->save(array('Config' => $record), $name);
     return Response::nothing($this->request->format);
   }
 
+  /** System options (zm.conf) and read-only ones refuse with 403, as in edit. */
   public function delete($id = null) {
     $this->requirePermission('System', 'Edit', 'Insufficient privileges');
     $name = $this->resolve($id);
     $this->allowMethod('POST', 'DELETE');
+    $row = $this->model->find('first', array('conditions' => array('Config.Name' => $name), 'recursive' => -1));
+    if (!empty($row['Config']['System'])) throw new ForbiddenException('Cannot delete a system Config entry');
+    if (!empty($row['Config']['Readonly'])) throw new ForbiddenException('Cannot delete a readonly Config entry');
     $this->model->delete($name);
     return Response::nothing($this->request->format);
   }

@@ -421,7 +421,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -1486,7 +1486,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -2221,7 +2221,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -3382,7 +3382,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -3526,7 +3526,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -3788,7 +3788,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -5002,7 +5002,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -5475,7 +5475,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -7005,7 +7005,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -7899,7 +7899,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -8648,7 +8648,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -10103,7 +10103,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -12260,7 +12260,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -12926,7 +12926,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -13793,7 +13793,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -14569,7 +14569,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -15475,7 +15475,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -16383,7 +16383,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -17205,7 +17205,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -18744,7 +18744,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }
@@ -19487,7 +19487,7 @@
             "name": "filters",
             "in": "path",
             "required": true,
-            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<>`, `<=>`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `NOT REGEXP`, `RLIKE`, `IN`, `IS`, `IS NOT`, `/`, `<<`, `>>`, as on master; others are a 400), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
             }

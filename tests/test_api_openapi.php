@@ -97,4 +97,15 @@ foreach (array_keys($documented) as $a) {
 
 check('operations', count($ids) > 0, true);
 check('every action documented, every operation an action, each path routed to it', $problems, array());
+
+// The operators a filter parameter's description names are the ones Filter takes.
+preg_match_all('/\(operators: ([^)]*)\)/', (string)file_get_contents($file), $lists);
+$named = array();
+foreach ($lists[1] as $list) {
+  preg_match_all('/`([^`]+)`/', $list, $ops);
+  $named = array_merge($named, $ops[1]);
+}
+$named = array_values(array_unique($named));
+check('filter descriptions name operators', count($named) > 0, true);
+check('filter descriptions name only the operators Filter takes', array_values(array_diff($named, \ZM\Api\Filter::OPERATORS)), array());
 done();

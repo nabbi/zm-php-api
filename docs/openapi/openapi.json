@@ -8608,7 +8608,7 @@
           "Monitors"
         ],
         "summary": "Run a zmdc.pl command for a monitor's daemon",
-        "description": "Zmdc.pl <command> for the monitor's zmc (or <daemon>). Needs edit rights on the monitor.",
+        "description": "Zmdc.pl <command> for the monitor's zmc (or <daemon>). Needs edit rights on the monitor. {\"status\": \"ok\", \"statustext\": zmdc's answer}, or {\"status\": \"error\", \"statustext\": why} when the command did not run (Capturing None, another server) or zmdc.pl failed (master af5821e04a).",
         "parameters": [
           {
             "name": "id",
@@ -8639,10 +8639,14 @@
                   "type": "object",
                   "properties": {
                     "status": {
-                      "type": "string"
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "error"
+                      ]
                     },
                     "statustext": {
-                      "type": "null"
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -8691,7 +8695,7 @@
           "Monitors"
         ],
         "summary": "Run a zmdc.pl command for a monitor's daemon",
-        "description": "Zmdc.pl <command> for the monitor's zmc (or <daemon>). Needs edit rights on the monitor.",
+        "description": "Zmdc.pl <command> for the monitor's zmc (or <daemon>). Needs edit rights on the monitor. {\"status\": \"ok\", \"statustext\": zmdc's answer}, or {\"status\": \"error\", \"statustext\": why} when the command did not run (Capturing None, another server) or zmdc.pl failed (master af5821e04a).",
         "parameters": [
           {
             "name": "id",
@@ -8722,10 +8726,14 @@
                   "type": "object",
                   "properties": {
                     "status": {
-                      "type": "string"
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "error"
+                      ]
                     },
                     "statustext": {
-                      "type": "null"
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -8776,7 +8784,7 @@
           "Monitors"
         ],
         "summary": "Run a zmdc.pl command for another of a monitor's daemons",
-        "description": "Zmdc.pl <command> for the monitor's zmc (or <daemon>). Needs edit rights on the monitor.",
+        "description": "Zmdc.pl <command> for the monitor's zmc (or <daemon>). Needs edit rights on the monitor. {\"status\": \"ok\", \"statustext\": zmdc's answer}, or {\"status\": \"error\", \"statustext\": why} when the command did not run (Capturing None, another server) or zmdc.pl failed (master af5821e04a).",
         "parameters": [
           {
             "name": "id",
@@ -8816,10 +8824,14 @@
                   "type": "object",
                   "properties": {
                     "status": {
-                      "type": "string"
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "error"
+                      ]
                     },
                     "statustext": {
-                      "type": "null"
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -8868,7 +8880,7 @@
           "Monitors"
         ],
         "summary": "Run a zmdc.pl command for another of a monitor's daemons",
-        "description": "Zmdc.pl <command> for the monitor's zmc (or <daemon>). Needs edit rights on the monitor.",
+        "description": "Zmdc.pl <command> for the monitor's zmc (or <daemon>). Needs edit rights on the monitor. {\"status\": \"ok\", \"statustext\": zmdc's answer}, or {\"status\": \"error\", \"statustext\": why} when the command did not run (Capturing None, another server) or zmdc.pl failed (master af5821e04a).",
         "parameters": [
           {
             "name": "id",
@@ -8908,10 +8920,14 @@
                   "type": "object",
                   "properties": {
                     "status": {
-                      "type": "string"
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "error"
+                      ]
                     },
                     "statustext": {
-                      "type": "null"
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -8962,7 +8978,7 @@
           "Monitors"
         ],
         "summary": "Is a monitor's daemon running?",
-        "description": "Whether zmdc.pl reports the daemon running for this monitor: {\"status\": bool, \"statustext\": zmdc's answer}.",
+        "description": "Whether zmdc.pl reports the daemon running for this monitor: {\"status\": bool, \"statustext\": zmdc's answer}. Running is zmdc saying \"running since\" or \"pending at\"; no answer means zmdc is down (master 27e0da25f4). A monitor on another server is not asked about here: {\"status\": false, \"statustext\": \"Monitor is assigned to a different server\"} (master 51c9a58479).",
         "parameters": [
           {
             "name": "id",

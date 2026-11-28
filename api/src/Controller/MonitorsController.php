@@ -212,6 +212,10 @@ class MonitorsController extends Controller {
   /**
    * monitors/daemonStatus/id:<id>/daemon:<name>: whether zmdc.pl reports the
    * daemon running for this monitor: {"status": bool, "statustext": zmdc's answer}.
+   * Running is zmdc saying "running since" or "pending at"; no answer means zmdc
+   * is down (master 27e0da25f4). A monitor on another server is not asked about
+   * here: {"status": false, "statustext": "Monitor is assigned to a different
+   * server"} (master 51c9a58479).
    */
   public function daemonStatus() {
     $id = $this->named('id');
@@ -222,22 +226,34 @@ class MonitorsController extends Controller {
     if ($monitor['Capturing'] == 'None') {
       return array('status' => false, 'statustext' => 'Monitor capturing is set to None');
     }
+    if (defined('ZM_SERVER_ID') and ($monitor['ServerId'] != ZM_SERVER_ID)) {
+      return array('status' => false, 'statustext' => 'Monitor is assigned to a different server');
+    }
     $args = ($monitor['Type'] == 'Local') ? '-d '.escapeshellarg($monitor['Device']) : '-m '.escapeshellarg($monitor['Id']);
-    $status = exec(ZM_PATH_BIN.'/zmdc.pl status '.escapeshellarg($daemon).' '.$args);
-    // "not running" means not running; anything else (also "pending") counts as running.
-    return array('status' => strpos($status, 'not') ? false : true, 'statustext' => $status);
+    $command = escapeshellarg(ZM_PATH_BIN.'/zmdc.pl').' status '.escapeshellarg($daemon).' '.$args;
+    $status = exec($command);
+    \ZM\Debug("Command: $command output: $status");
+    return array('status' => preg_match('/ (running since|pending at) /', $status) === 1, 'statustext' => $status);
   }
 
   /**
    * monitors/daemonControl/<id>/<command>[/<daemon>]: zmdc.pl <command> for the
-   * monitor's zmc (or <daemon>). Needs edit rights on the monitor.
+   * monitor's zmc (or <daemon>). Needs edit rights on the monitor. {"status": "ok",
+   * "statustext": zmdc's answer}, or {"status": "error", "statustext": why} when
+   * the command did not run (Capturing None, another server) or zmdc.pl failed
+   * (master af5821e04a).
    */
   public function daemonControl($id, $command, $daemon = null) {
     if ($daemon !== null and !in_array($daemon, self::DAEMONS, true)) throw new BadRequestException('Invalid daemon');
     if (!in_array($command, self::COMMANDS, true)) throw new BadRequestException('Invalid command');
     $this->monitorFor($id, true);
     if ($command != 'status' and $command != 'check') \ZM\Api\Auth::requireExplicitForGet($this->request);
-    return array('status' => 'ok', 'statustext' => Monitor::daemonControl($this->daemonRow($id), $command, $daemon));
+    $text = Monitor::daemonControl($this->daemonRow($id), $command, $daemon, $error);
+    if ($text === false) {
+      if (!is_string($error) or $error === '') $error = 'Failed to '.$command.' '.($daemon ? $daemon : 'zmc');
+      return array('status' => 'error', 'statustext' => $error);
+    }
+    return array('status' => 'ok', 'statustext' => $text);
   }
 
   // ------------------------------------------------------------------ helpers

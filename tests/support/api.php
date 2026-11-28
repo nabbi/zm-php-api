@@ -162,6 +162,34 @@ class FakeStatement {
   }
 }
 
+/**
+ * The rows of $rows (column => value) whose columns equal the statement's
+ * `Col` = ? parameters, in order, or `Col` = <digits>; for FakeDb rules that
+ * answer from a test's table of rows.
+ */
+function rowsWhere($sql, array $p, array $rows) {
+  $where = strstr($sql, 'WHERE');
+  if ($where === false) return array_values($rows);
+  preg_match_all('/`(\w+)`\s*=\s*(\?|\d+)/', $where, $m, PREG_SET_ORDER);
+  return array_values(array_filter($rows, function ($row) use ($m, $p) {
+    $i = 0;
+    foreach ($m as list(, $col, $value)) {
+      if ($value === '?') $value = isset($p[$i]) ? $p[$i++] : null;
+      if ($value === null or !array_key_exists($col, $row)) continue;
+      if ((string)$row[$col] !== (string)$value) return false;
+    }
+    return true;
+  }));
+}
+/** $rows with each column as Alias.Column, as a model's query answers. */
+function aliased(array $rows, $alias) {
+  return array_map(function ($row) use ($alias) {
+    $out = array();
+    foreach ($row as $k => $v) $out["$alias.$k"] = $v;
+    return $out;
+  }, $rows);
+}
+
 // ------------------------------------------------------------ whole requests
 
 /**

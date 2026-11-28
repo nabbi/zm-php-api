@@ -31,29 +31,6 @@ foreach (array(1 => 0, 2 => 1) as $id => $deleted) {
     'ServerId' => null, 'StorageId' => 0, 'Controllable' => 0, 'Device' => '', 'WebColour' => '#ff0000');
 }
 
-/** The rows of $rows whose columns equal the statement's `Col` = ? parameters, in order. */
-function rowsWhere($sql, array $p, array $rows) {
-  $where = strstr($sql, 'WHERE');
-  if ($where === false) return array_values($rows);
-  preg_match_all('/`(\w+)`\s*=\s*(\?|\d+)/', $where, $m, PREG_SET_ORDER);
-  return array_values(array_filter($rows, function ($row) use ($m, $p) {
-    $i = 0;
-    foreach ($m as list(, $col, $value)) {
-      if ($value === '?') $value = isset($p[$i]) ? $p[$i++] : null;
-      if ($value === null or !array_key_exists($col, $row)) continue;
-      if ((string)$row[$col] !== (string)$value) return false;
-    }
-    return true;
-  }));
-}
-function aliased(array $rows, $alias) {
-  return array_map(function ($row) use ($alias) {
-    $out = array();
-    foreach ($row as $k => $v) $out["$alias.$k"] = $v;
-    return $out;
-  }, $rows);
-}
-
 $db = new FakeDb();
 $db->table('Monitors', array('Id' => 'int(10) unsigned', 'Name' => 'varchar(64)',
     'Type' => "enum('Local','Remote','File','Ffmpeg','WebSite')", 'Capturing' => "enum('None','Always')",

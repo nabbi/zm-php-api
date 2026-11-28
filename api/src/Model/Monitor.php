@@ -58,20 +58,28 @@ class Monitor extends Model {
 
   /**
    * Run zmdc.pl <command> for a monitor's daemon (zmc unless $daemon names another)
-   * and return its output. Nothing happens, and null is returned, for a monitor
-   * that doesn't capture (unless stopping) or that runs on another server.
+   * and return its output. false when the command was not run, for a monitor that
+   * doesn't capture (unless stopping) or that runs on another server, or when
+   * zmdc.pl exited non-zero; $error then says why (master af5821e04a). zmdc.pl
+   * prints its errors on stdout, so its exit status is what tells a failed start
+   * from a successful one.
    *
    * @param array $monitor the monitor's row (Id, Type, Device, Capturing, ServerId)
+   * @param string|null $error set to the reason when false is returned, else null
+   * @return string|false
    */
-  public static function daemonControl(array $monitor, $command, $daemon = null) {
+  public static function daemonControl(array $monitor, $command, $daemon = null, &$error = null) {
+    $error = null;
     if ($monitor['Capturing'] == 'None' and $command != 'stop') {
       \ZM\Warning("Calling daemonControl with command $command when Capturing == None");
-      return null;
+      $error = 'Monitor capturing is set to None';
+      return false;
     }
     if (defined('ZM_SERVER_ID') and ($monitor['ServerId'] != ZM_SERVER_ID)) {
       \ZM\Error('Calling daemonControl for Monitor assigned to different server. Our server id '
         .ZM_SERVER_ID.' != '.$monitor['ServerId']);
-      return null;
+      $error = 'Monitor is assigned to a different server';
+      return false;
     }
     $daemon = $daemon ? $daemon : 'zmc';
     if ($daemon == 'zmc' and $monitor['Type'] == 'Local') {
@@ -81,9 +89,17 @@ class Monitor extends Model {
     } else {
       $args = '-m '.escapeshellarg($monitor['Id']);
     }
-    $command = ZM_PATH_BIN.'/zmdc.pl '.escapeshellarg($command).' '.escapeshellarg($daemon).' '.$args;
+    $command = escapeshellarg(ZM_PATH_BIN.'/zmdc.pl').' '.escapeshellarg($command).' '.escapeshellarg($daemon).' '.$args;
     \ZM\Debug("Command $command");
-    return exec($command).PHP_EOL;
+    $output = array();
+    $status = exec($command, $output, $rc);
+    if ($rc != 0) {
+      \ZM\Error("Command $command failed with status $rc: ".implode(PHP_EOL, $output));
+      $error = trim(implode(PHP_EOL, $output));
+      if ($error === '') $error = "zmdc.pl exited with status $rc";
+      return false;
+    }
+    return $status.PHP_EOL;
   }
 
   /**

@@ -53,49 +53,54 @@ class FramesController extends Controller {
     return array('frame' => $this->frame($eventId, $frameId));
   }
 
-  /** Frame[EventId], Frame[FrameId] and the other columns. A frame that exists already is a 400. */
+  /**
+   * Frame[EventId], Frame[FrameId] and the other columns: {"message": "Saved"},
+   * or 400 {"message": the errors by field}. A frame that exists already is a 400.
+   */
   public function add() {
-    $this->allowMethod('POST');
+    $this->requirePost();
     $this->requirePermission('Events', 'Edit');
     $columns = $this->requestColumns();
     if (!isset($columns['EventId'])) throw new BadRequestException('EventId is required');
     $event = $this->event($columns['EventId']);
     if (!$event->canEdit()) throw new UnauthorizedException('Insufficient Privileges');
-    if (!$this->model->validates($columns, false)) {
-      throw new BadRequestException('Invalid '.implode(', ', array_keys($this->model->validationErrors)));
-    }
+    if (!$this->model->validates($columns, false)) return $this->saveFailed($this->model->validationErrors, array());
     if (isset($columns['FrameId']) and $this->exists($columns['EventId'], $columns['FrameId'])) {
       throw new BadRequestException('Frame '.$columns['FrameId'].' of event '.$columns['EventId'].' exists already');
     }
     $this->write('INSERT INTO `Frames` (%s) VALUES (%s)', $columns);
-    return Response::nothing($this->request->format);
+    return array('message' => 'Saved');
   }
 
-  /** Change the columns other than EventId and FrameId. */
+  /**
+   * Change the columns other than EventId and FrameId: {"message": "Saved"};
+   * 400 "No fields to save" without any, or for a request that isn't a POST or PUT.
+   */
   public function edit($eventId = null, $frameId = null) {
     $frame = $this->requireFrameEdit($eventId, $frameId);
-    $this->allowMethod('POST', 'PUT');
+    $this->requirePostOrPut();
     // 1.38: Id is a column there, and the key; it is not changed either.
     $columns = $this->requestColumns(array('EventId', 'FrameId', 'Id'));
-    if (count($columns)) {
-      $schema = $this->model->schema();
-      $set = array();
-      $params = array();
-      foreach ($columns as $c => $v) {
-        $set[] = Db::quoteName($c).' = ?';
-        $params[] = \ZM\Api\Db\Model::sqlValue($schema[$c]['type'], $v);
-      }
-      list($where, $key) = $this->keyOf($frame);
-      Db::execute('UPDATE `Frames` SET '.implode(', ', $set).' WHERE '.$where, array_merge($params, $key));
+    if (!count($columns)) {
+      return Response::data(array('message' => 'No fields to save'), $this->request->format, 400);
     }
-    return Response::nothing($this->request->format);
+    $schema = $this->model->schema();
+    $set = array();
+    $params = array();
+    foreach ($columns as $c => $v) {
+      $set[] = Db::quoteName($c).' = ?';
+      $params[] = \ZM\Api\Db\Model::sqlValue($schema[$c]['type'], $v);
+    }
+    list($where, $key) = $this->keyOf($frame);
+    Db::execute('UPDATE `Frames` SET '.implode(', ', $set).' WHERE '.$where, array_merge($params, $key));
+    return array('message' => 'Saved');
   }
 
   public function delete($eventId = null, $frameId = null) {
     $this->allowMethod('POST', 'DELETE');
     list($where, $key) = $this->keyOf($this->requireFrameEdit($eventId, $frameId));
     Db::execute('DELETE FROM `Frames` WHERE '.$where, $key);
-    return Response::nothing($this->request->format);
+    return $this->deletedAnswer();
   }
 
   // ------------------------------------------------------------------ helpers

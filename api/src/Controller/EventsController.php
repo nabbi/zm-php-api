@@ -12,8 +12,8 @@ namespace ZM\Api\Controller;
 
 use ZM\Api\Db\Db;
 use ZM\Api\Http\BadRequestException;
+use ZM\Api\Http\InternalErrorException;
 use ZM\Api\Http\NotFoundException;
-use ZM\Api\Http\Response;
 use ZM\Api\Http\UnauthorizedException;
 use ZM\Api\Model\Event;
 use ZM\Api\Paginator;
@@ -146,37 +146,54 @@ class EventsController extends Controller {
     return array('event' => $event);
   }
 
-  /** Event[MonitorId] and the other columns; needs view rights on the monitor. */
+  /**
+   * Event[MonitorId] and the other columns; needs view rights on the monitor.
+   * {"message": "Saved", "id"}, or 400 {"message": the errors by field, "id": null}.
+   */
   public function add() {
     $this->requirePermission('Events', 'Edit', 'Insufficient privileges');
-    $this->allowMethod('POST');
+    $this->requirePost();
     $monitorId = $this->requestField('Event', 'MonitorId');
     if ($monitorId === null) throw new BadRequestException('MonitorId is required');
     $this->requireMonitorView($monitorId);
+    $this->model->id = null;
     if (!$this->model->save($this->withoutId($this->request->data))) {
-      throw new BadRequestException('Invalid '.implode(', ', array_keys($this->model->validationErrors)));
+      return $this->saveFailed($this->model->validationErrors);
     }
-    return Response::nothing($this->request->format);
+    return $this->savedAnswer($this->model->id);
   }
 
-  /** {"message": "Saved"} or "Error". Moving an event to another monitor needs view rights on it. */
+  /**
+   * {"message": "Saved"}, or 400 {"message": the errors by field}. Moving an
+   * event to another monitor needs view rights on it.
+   */
   public function edit($id = null) {
     $this->requirePermission('Events', 'Edit', 'Insufficient privileges');
     $event = $this->editable($id);
+    $this->allowMethod('POST', 'PUT');
     $monitorId = $this->requestField('Event', 'MonitorId');
     if ($monitorId !== null and $monitorId != $event['MonitorId']) $this->requireMonitorView($monitorId);
-    return array('message' => $this->model->save($this->withoutId($this->request->data), $id) ? 'Saved' : 'Error');
+    if (!$this->model->save($this->withoutId($this->request->data), $id)) {
+      return $this->saveFailed($this->model->validationErrors, array());
+    }
+    return array('message' => 'Saved');
   }
 
-  /** Deletes the event with its frames and files, as the console does. */
+  /**
+   * Deletes the event with its frames and files, as the console does:
+   * {"message": "Deleted"}, 500 if the event is still there (an archived one, for now).
+   */
   public function delete($id = null) {
     $this->requirePermission('Events', 'Edit', 'Insufficient privileges');
     if (!$this->model->exists($id)) throw new NotFoundException('Invalid event');
     $this->allowMethod('POST', 'DELETE');
     $this->editable($id);
     $event = \ZM\Event::find_one(array('Id' => $id));
-    if ($event) $event->delete();
-    return Response::nothing($this->request->format);
+    // 1.38's ZM\Event::delete() answers nothing: whether the row is gone tells.
+    if (!$event or $event->delete() === false or $this->model->exists($id)) {
+      throw new InternalErrorException('The event could not be deleted.');
+    }
+    return $this->deletedAnswer();
   }
 
   /**

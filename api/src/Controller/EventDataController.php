@@ -2,8 +2,8 @@
 namespace ZM\Api\Controller;
 
 use ZM\Api\Http\BadRequestException;
+use ZM\Api\Http\InternalErrorException;
 use ZM\Api\Http\NotFoundException;
-use ZM\Api\Http\Response;
 use ZM\Api\Http\UnauthorizedException;
 use ZM\Api\Model\EventData;
 
@@ -44,35 +44,34 @@ class EventDataController extends Controller {
     return array('event_data' => $row);
   }
 
-  /** {"event_data": the stored row} */
+  /** {"message": "Saved", "id"}, or 400 {"message": the errors by field, "id": null}. */
   public function add() {
-    $this->allowMethod('POST');
+    $this->requirePost();
     $this->requirePermission('Events', 'Edit');
     $this->requireRequestTargets(true);
     $data = $this->withoutId($this->request->data);
-    if (!$this->model->save($data)) {
-      throw new BadRequestException('Invalid '.implode(', ', array_keys($this->model->validationErrors)));
-    }
-    return array('event_data' => $this->stored($this->model->id));
+    $this->model->id = null;
+    if (!$this->model->save($data)) return $this->saveFailed($this->model->validationErrors);
+    return $this->savedAnswer($this->model->id);
   }
 
-  /** {"event_data": the row as stored} */
+  /** {"message": "Saved", "event_data": the row as stored}; 400 with the errors by field. */
   public function edit($id = null) {
     if (!$this->model->exists($id)) throw new NotFoundException('Invalid event_data');
     $this->requireRowEdit($id);
-    if ($this->request->is('POST') or $this->request->is('PUT')) {
-      $this->requireRequestTargets(false);
-      $this->model->save($this->withoutId($this->request->data), $id);
-    }
-    return array('event_data' => $this->stored($id));
+    $this->allowMethod('POST', 'PUT');
+    $this->requireRequestTargets(false);
+    $saved = $this->model->save($this->withoutId($this->request->data), $id);
+    if (!$saved) return $this->saveFailed($this->model->validationErrors, array('event_data' => $this->stored($id)));
+    return array('message' => 'Saved', 'event_data' => $this->stored($id));
   }
 
   public function delete($id = null) {
     if (!$this->model->exists($id)) throw new NotFoundException('Invalid event_data');
     $this->allowMethod('POST', 'DELETE');
     $this->requireRowEdit($id);
-    $this->model->delete($id);
-    return Response::nothing($this->request->format);
+    if (!$this->model->delete($id)) throw new InternalErrorException('The event_data could not be deleted.');
+    return $this->deletedAnswer();
   }
 
   // ------------------------------------------------------------------ helpers

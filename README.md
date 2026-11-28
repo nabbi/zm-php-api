@@ -62,7 +62,7 @@ recommended changes). For packaging and the details, see
 
 ## Status
 
-Release candidate (2.0.0-rc.2; numbered after API v2). Tested on ZoneMinder master and release-1.38, by CI on every push ([ci](https://github.com/nabbi/zm-php-api/actions/workflows/ci.yml)); the 2.0.0 final follows the ZoneMinder release that carries the API fixes the unit tests reproduce.
+Release candidate (2.0.0-rc.3; numbered after API v2). Tested on ZoneMinder master and release-1.38, by CI on every push ([ci](https://github.com/nabbi/zm-php-api/actions/workflows/ci.yml)); the 2.0.0 final follows the ZoneMinder release that carries the API fixes the unit tests reproduce.
 
 ## License
 

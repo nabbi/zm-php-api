@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.0.0-rc.3 (2026-11-28)
+
+Parity with ZoneMinder master `561b3810c`.
+
+- A save with null for a NOT NULL column is a 400 with the field error, as
+  an empty list already was, not a 500 (master 65730848d). A NOT NULL
+  `TIMESTAMP`, and a column the model fills itself but left null on that
+  save, are refused too; `docs/compatibility.md` lists them.
+- A tag add needs a Name: a missing or blank one is a 400 (master
+  8a107cfef).
+- A frame edit checks its values first: a bad Score, Type or TimeStamp is a
+  400 with the field errors and nothing is written (master 7397e5f59).
+- Tests pin two fixes this API already had: a filter list given with `=` or
+  `<>` is IN or NOT IN (master 7b832e366), and an edit never takes the row's
+  Id from the body (master 561b3810c).
+
 ## 2.0.0-rc.2 (2026-11-28)
 
 Parity with ZoneMinder master `8df02cd79` (the CakePHP API's fixes and

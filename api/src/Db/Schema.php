@@ -47,7 +47,11 @@ final class Schema {
     }
     $columns = array();
     foreach (Db::rows('SHOW COLUMNS FROM '.Db::quoteName($table)) as $c) {
-      $columns[$c['Field']] = array('type' => strtolower($c['Type']), 'null' => $c['Null'] === 'YES', 'default' => $c['Default']);
+      // Lower case but for the quoted values of an ENUM or SET, which name them in error messages.
+      $type = preg_replace_callback("/'(?:[^']|'')*'|[^']+/", function ($p) {
+        return $p[0][0] === "'" ? $p[0] : strtolower($p[0]);
+      }, $c['Type']);
+      $columns[$c['Field']] = array('type' => $type, 'null' => $c['Null'] === 'YES', 'default' => $c['Default']);
     }
     if ($shared) apcu_store(self::key($table), $columns, self::TTL);
     return self::$tables[$table] = $columns;

@@ -82,7 +82,10 @@ class FakeDb {
       $rows = array();
       foreach ($this->tables[$m[1]] as $field => $type) {
         if (isset($m[2]) and $m[2] !== $field) continue;
-        $rows[] = array('Field' => $field, 'Type' => $type, 'Null' => 'YES', 'Default' => null);
+        // A column is its SQL type (NULL-able, no default) or array('Type' =>, 'Null' => 'NO', 'Default' =>).
+        $c = is_array($type) ? $type : array('Type' => $type);
+        $rows[] = array('Field' => $field, 'Type' => $c['Type'], 'Null' => isset($c['Null']) ? $c['Null'] : 'YES',
+          'Default' => isset($c['Default']) ? $c['Default'] : null);
       }
       return $rows;
     }

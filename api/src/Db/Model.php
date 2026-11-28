@@ -482,26 +482,44 @@ abstract class Model {
 
   /**
    * The value stored for a request value, by column type: NULL stays NULL;
-   * TINYINT(1) stores 1 or 0; an empty string stores NULL in numeric, date,
-   * time and enum columns and '' in text columns.
+   * TINYINT(1) (also unsigned) stores 1 or 0; an empty string stores NULL in
+   * numeric, date, time and enum columns and '' in text and SET columns.
    */
   public static function sqlValue($type, $value) {
     if ($value === null or (is_array($value) and !count($value))) return null;
     if (is_array($value)) return json_encode($value);
-    if ($type === 'tinyint(1)') {
+    if (self::isBoolean($type)) {
       return ($value === true or (!is_bool($value) and !empty($value))) ? 1 : 0;
     }
-    $text = preg_match('/^(var)?char|text|blob|binary|json/', $type);
+    $text = preg_match('/^((var)?char|\w*text|\w*blob|(var)?binary|json|set)\b/', $type);
     if ($value === '' and !$text) return null;
     if (is_bool($value)) return (int)$value;
     return $value;
   }
 
+  /** TINYINT(1), signed or not, holds a boolean (CakePHP's boolean type). */
+  private static function isBoolean($type) {
+    return strpos($type, 'tinyint(1)') === 0;
+  }
+
   // -------------------------------------------------------------- validation
 
-  /** Check $fields against $validate; fills $validationErrors. */
+  /**
+   * Check $fields against the columns (columnErrors()), then $validate; fills
+   * $validationErrors. A field whose value is a list or object is refused by
+   * the first and left out of the second, whose rules take single values.
+   */
   public function validates(array $fields, $update) {
+    $this->validationErrors = $this->columnErrors($fields);
+    foreach ($fields as $field => $value) {
+      if (is_array($value) and !count($value)) {
+        $fields[$field] = null; // stored as NULL
+      } else if ($value !== null and !is_scalar($value)) {
+        unset($fields[$field]);
+      }
+    }
     foreach ($this->validate as $field => $rules) {
+      if (!array_key_exists($field, $fields) and isset($this->validationErrors[$field])) continue;
       if (isset($rules['rule'])) $rules = array($rules); // a single rule, not a list
       foreach ($rules as $name => $rule) {
         if (isset($rule['on']) and $rule['on'] != ($update ? 'update' : 'create')) continue;
@@ -519,6 +537,93 @@ abstract class Model {
       }
     }
     return !count($this->validationErrors);
+  }
+
+  /**
+   * Field errors for values their column can't hold, as master's
+   * AppModel::beforeValidate() finds them (8df02cd79), so they are a 400, not
+   * a MySQL error or a value stored as something else:
+   *  - a list or object (b1251a623a);
+   *  - '' or an empty list, which are stored as NULL, for a NOT NULL column
+   *    but the key (927cc342c3);
+   *  - numbers: not numeric, outside a TINYINT/SMALLINT/MEDIUMINT/INT's range,
+   *    a negative unsigned BIGINT or DECIMAL, more digits than a DECIMAL(M,D)
+   *    holds (66619319d9, 4bc6d139f8, 6405574071);
+   *  - DATE, DATETIME, TIMESTAMP: no real date and time (66619319d9, 296c6c6af6);
+   *  - ENUM: none of its values, compared without case (66619319d9);
+   *  - CHAR(n), VARCHAR(n): more than n characters (b5fa1aa4b3).
+   * TINYINT(1) is a boolean and takes anything (sqlValue()); TIME, YEAR, SET,
+   * floats' ranges and text lengths are left to MySQL, as master leaves them.
+   * A boolean counts as 1 or 0, as sqlValue() stores it.
+   *
+   * @return array field => list of messages
+   */
+  private function columnErrors(array $fields) {
+    $errors = array();
+    $schema = $this->schema();
+    $bits = array('tinyint' => 8, 'smallint' => 16, 'mediumint' => 24, 'int' => 32, 'integer' => 32);
+    foreach ($fields as $field => $value) {
+      if ($value === null or !isset($schema[$field])) continue;
+      $column = $schema[$field];
+      $type = $column['type'];
+      if (is_array($value) and count($value) or (!is_array($value) and !is_scalar($value))) {
+        $errors[$field][] = $field.' must be a single value';
+        continue;
+      }
+      if (is_array($value) or $value === '') {
+        if (!$column['null'] and $field !== static::PRIMARY_KEY and !in_array($field, array('created', 'modified', 'updated'))
+            and self::sqlValue($type, $value) === null) {
+          $errors[$field][] = $field.' must not be empty';
+        }
+        continue;
+      }
+      if (self::isBoolean($type)) continue;
+      if (is_bool($value)) $value = (int)$value;
+      $value = (string)$value;
+      if (!preg_match('/^(\w+)(?:\((.*)\))?(.*)$/s', $type, $t)) continue;
+      $base = $t[1];
+      $unsigned = strpos($t[3], 'unsigned') !== false;
+      if (isset($bits[$base]) or in_array($base, array('bigint', 'float', 'double', 'real', 'decimal', 'numeric'))) {
+        if (!is_numeric($value)) {
+          $errors[$field][] = $field.' must be a number';
+        } else if (isset($bits[$base])) {
+          $number = round((float)$value);
+          $min = $unsigned ? 0 : -pow(2, $bits[$base] - 1);
+          $max = $unsigned ? pow(2, $bits[$base]) - 1 : pow(2, $bits[$base] - 1) - 1;
+          if ($number < $min or $number > $max) {
+            $errors[$field][] = sprintf('%s must be between %.0f and %.0f', $field, $min, $max);
+          }
+        } else if ($base === 'bigint') {
+          if ($unsigned and round((float)$value) < 0) $errors[$field][] = $field.' must not be negative';
+        } else if (($base === 'decimal' or $base === 'numeric') and preg_match('/^(\d+)(?:,(\d+))?$/', $t[2], $d)) {
+          // DECIMAL(M,D) holds M-D digits before the point.
+          $scale = isset($d[2]) ? (int)$d[2] : 0;
+          $limit = pow(10, (int)$d[1] - $scale);
+          $number = round((float)$value, $scale);
+          $max = number_format($limit - pow(10, -$scale), $scale, '.', '');
+          if ($unsigned and (float)$value < 0) {
+            $errors[$field][] = $field.' must not be negative';
+          } else if ($number >= $limit or $number <= -$limit) {
+            $errors[$field][] = $field.' must be between '.($unsigned ? '0' : '-'.$max).' and '.$max;
+          }
+        }
+      } else if (in_array($base, array('datetime', 'timestamp', 'date'))) {
+        if (!preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.\d+)?)?)?$/', $value, $m)
+            or !checkdate((int)$m[2], (int)$m[3], (int)$m[1])
+            or (isset($m[4]) and ((int)$m[4] > 23 or (int)$m[5] > 59 or (isset($m[6]) and (int)$m[6] > 59)))) {
+          $errors[$field][] = $field.' must be a date like 2026-01-31 13:45:00';
+        }
+      } else if ($base === 'enum') {
+        preg_match_all("/'((?:[^']|'')*)'/", $t[2], $m);
+        $allowed = array_map(function ($v) { return str_replace("''", "'", $v); }, $m[1]);
+        if (!in_array(mb_strtolower($value), array_map('mb_strtolower', $allowed), true)) {
+          $errors[$field][] = $field.' must be one of: '.implode(', ', $allowed);
+        }
+      } else if (($base === 'varchar' or $base === 'char') and ctype_digit($t[2])) {
+        if (mb_strlen($value, 'UTF-8') > (int)$t[2]) $errors[$field][] = $field.' must be at most '.$t[2].' characters';
+      }
+    }
+    return $errors;
   }
 
   private function invalidate($field, array $rule, $name) {

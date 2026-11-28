@@ -108,6 +108,12 @@ check('200 {"message": "Saved", "id": 12}', array($a[0], $a[1]), array(200, arra
 $a = answered(api('POST', 'groups.json', 'grp', array('Group' => array('ParentId' => 1))));
 check('no Name: 400 with the field error', array($a[0], $a[1]),
   array(400, array('message' => array('Name' => array('A group needs a name')), 'id' => null)));
+$a = answered(api('POST', 'groups.json', 'grp', array('Group' => array('Name' => str_repeat('n', 65)))));
+check('a Name longer than its column: 400 with the field error (master b5fa1aa4b3)', array($a[0], $a[1]),
+  array(400, array('message' => array('Name' => array('Name must be at most 64 characters')), 'id' => null)));
+$a = answered(api('POST', 'groups.json', 'grp', array('Group' => array('Name' => 'n', 'ParentId' => array(1, 2)))));
+check('a list for ParentId: 400 with the field error (master b1251a623a)', array($a[0], $a[1]),
+  array(400, array('message' => array('ParentId' => array('ParentId must be a single value')), 'id' => null)));
 $a = answered(api('GET', 'groups/add.json', 'grp'));
 check('GET: 400', $a[0], 400);
 

@@ -137,8 +137,11 @@ class HostController extends Controller {
 
   /**
    * host/getDiskPercent[/<monitor id>]: disk used by events, per monitor the user
-   * may view (in MB, keyed by monitor name) and in total. Deprecated: use the
-   * Storage and Monitor records instead.
+   * may view (keyed by monitor name: {"space", "color"}) and, for all monitors,
+   * in total. One monitor answers in the same shape, {name: {space, color}}, and
+   * each monitor is measured under its own storage area (master d57fc6339d).
+   * Deleted monitors are left out (master 7c177ace7c, 4f011a8f9b). Deprecated:
+   * use the Storage and Monitor records instead.
    */
   public function getDiskPercent($mid = null) {
     require_once __DIR__.'/../../../includes/Monitor.php';
@@ -156,15 +159,14 @@ class HostController extends Controller {
     if (substr($dir, 0, 1) != '/') $dir = ZM_PATH_WEB.'/'.$dir;
 
     if ($mid) {
-      $usage = shell_exec('du -s0 '.escapeshellarg($dir.'/'.(int)$monitor->Id())." | awk '{print \$1}'");
+      $usage = array($monitor->Name() => array('space' => $this->monitorDiskUsage($monitor, $dir),
+        'color' => $monitor->WebColour()));
     } else {
       $usage = array();
-      foreach (dbFetchAll('SELECT `Id`, `Name`, `WebColour` FROM `Monitors` WHERE `Deleted` = 0') as $row) {
-        $monitor = new \ZM\Monitor($row['Id']);
+      foreach (dbFetchAll('SELECT `Id`, `Name`, `WebColour`, `StorageId` FROM `Monitors` WHERE `Deleted` = 0') as $row) {
+        $monitor = new \ZM\Monitor($row);
         if (!$monitor->canView()) continue;
-        $space = shell_exec('du -s0 '.escapeshellarg($dir.'/'.$row['Id'])." | awk '{print \$1}'");
-        $space = ($space == null ? 0 : $space) / 1024 / 1024;
-        $usage[$row['Name']] = array('space' => rtrim($space), 'color' => $row['WebColour']);
+        $usage[$row['Name']] = array('space' => $this->monitorDiskUsage($monitor, $dir), 'color' => $row['WebColour']);
       }
       $space = shell_exec('df '.escapeshellarg($dir)." | tail -n1 | awk '{print \$3}'") / 1024 / 1024;
       $usage['Total'] = array('space' => rtrim($space), 'color' => '#F7464A');
@@ -174,6 +176,17 @@ class HostController extends Controller {
 
   // ------------------------------------------------------------------- helpers
 
+  /**
+   * du of a monitor's events directory, under its storage area's Path (ZM_DIR_EVENTS
+   * without one), as master measures it (d57fc6339d); the Id is a number, so the
+   * path stays in that area.
+   */
+  private function monitorDiskUsage(\ZM\Monitor $monitor, $eventsDir) {
+    $base = $monitor->Storage()->Path();
+    if (!$base) $base = $eventsDir;
+    $space = shell_exec('du -s0 '.escapeshellarg($base.'/'.(int)$monitor->Id())." | awk '{print \$1}'");
+    return rtrim(($space == null ? 0 : $space) / 1024 / 1024);
+  }
 
   /**
    * [access token, its lifetime, refresh token, its lifetime] for $username, or

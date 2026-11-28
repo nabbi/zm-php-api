@@ -5718,7 +5718,7 @@
           "Host"
         ],
         "summary": "Disk used by events, per monitor (deprecated)",
-        "description": "Host/getDiskPercent[/<monitor id>]: disk used by events, per monitor the user may view (in MB, keyed by monitor name) and in total. Deprecated: use the Storage and Monitor records instead.",
+        "description": "Host/getDiskPercent[/<monitor id>]: disk used by events, per monitor the user may view (keyed by monitor name: {\"space\", \"color\"}) and, for all monitors, in total. One monitor answers in the same shape, {name: {space, color}}, and each monitor is measured under its own storage area (master d57fc6339d). Deleted monitors are left out (master 7c177ace7c, 4f011a8f9b). Deprecated: use the Storage and Monitor records instead.",
         "x-zm-action": "Host::getDiskPercent",
         "responses": {
           "200": {
@@ -5729,29 +5729,22 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "object",
-                            "properties": {
-                              "space": {
-                                "type": "string"
-                              },
-                              "color": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "space",
-                              "color"
-                            ]
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "space": {
+                            "type": "string"
+                          },
+                          "color": {
+                            "type": "string"
                           }
                         },
-                        {
-                          "type": "string"
-                        }
-                      ]
+                        "required": [
+                          "space",
+                          "color"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -5781,7 +5774,7 @@
           "Host"
         ],
         "summary": "Disk used by one monitor's events (deprecated)",
-        "description": "Host/getDiskPercent[/<monitor id>]: disk used by events, per monitor the user may view (in MB, keyed by monitor name) and in total. Deprecated: use the Storage and Monitor records instead.",
+        "description": "Host/getDiskPercent[/<monitor id>]: disk used by events, per monitor the user may view (keyed by monitor name: {\"space\", \"color\"}) and, for all monitors, in total. One monitor answers in the same shape, {name: {space, color}}, and each monitor is measured under its own storage area (master d57fc6339d). Deleted monitors are left out (master 7c177ace7c, 4f011a8f9b). Deprecated: use the Storage and Monitor records instead.",
         "parameters": [
           {
             "name": "mid",
@@ -5803,29 +5796,22 @@
                   "type": "object",
                   "properties": {
                     "usage": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "additionalProperties": {
-                            "type": "object",
-                            "properties": {
-                              "space": {
-                                "type": "string"
-                              },
-                              "color": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "space",
-                              "color"
-                            ]
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "space": {
+                            "type": "string"
+                          },
+                          "color": {
+                            "type": "string"
                           }
                         },
-                        {
-                          "type": "string"
-                        }
-                      ]
+                        "required": [
+                          "space",
+                          "color"
+                        ]
+                      }
                     }
                   },
                   "required": [

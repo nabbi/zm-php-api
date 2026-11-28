@@ -17,13 +17,13 @@ foreach (array('Stream', 'Events', 'Control', 'Monitors', 'Groups', 'Devices', '
 $users = array('admin' => userRow('admin', $all));
 // resource => array(model alias, table, fields of a valid add)
 $resources = array(
-  'storage' => array('Storage', 'Storage', array('Name' => 'x')),
+  'storage' => array('Storage', 'Storage', array('Name' => 'x', 'Path' => 'x')),
   'servers' => array('Server', 'Servers', array('Name' => 'x')),
   'server_stats' => array('ServerStat', 'Server_Stats', array('ServerId' => 1)),
   'camera_models' => array('CameraModel', 'Models', array('Name' => 'x', 'ManufacturerId' => 1)),
   'manufacturers' => array('Manufacturer', 'Manufacturers', array('Name' => 'x')),
   'zone_presets' => array('ZonePreset', 'ZonePresets', array('Name' => 'x')),
-  'encoder_templates' => array('EncoderTemplate', 'EncoderTemplates', array('Name' => 'x', 'Encoder' => 'libx264')),
+  'encoder_templates' => array('EncoderTemplate', 'EncoderTemplates', array('Name' => 'x', 'Encoder' => 'libx264', 'Params' => 'x')),
   'roles' => array('Role', 'User_Roles', array('Name' => 'x')),
   'states' => array('State', 'States', array('Name' => 'x', 'Definition' => '')),
 );

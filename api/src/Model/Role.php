@@ -15,4 +15,11 @@ class Role extends Model {
     'User' => array('model' => User::class, 'foreignKey' => 'RoleId',
       'fields' => array('Id', 'Username', 'Name', 'Email', 'Phone', 'Language', 'Enabled', 'RoleId')),
   );
+  // master 9ed6586f00, 9b80e9c086
+  protected $validate = array(
+    'Name' => array(
+      'required' => array('rule' => 'notBlank', 'required' => true, 'message' => 'A role name is required'),
+      'unique' => array('rule' => 'isUnique', 'message' => 'A role with that name already exists'),
+    ),
+  );
 }

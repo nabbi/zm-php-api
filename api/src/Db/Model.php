@@ -60,14 +60,21 @@ abstract class Model {
 
   /**
    * @var array field => list of rules, each array('rule' => name or array(name, args...),
-   *   'message' => text, 'allowEmpty' => bool, 'required' => bool, 'on' => 'create'|'update').
-   *   Rules: numeric, notBlank, datetime, inList, isUnique, custom (a regex), or the
-   *   name of a method of the model that takes the value and returns bool.
+   *   'message' => text, 'allowEmpty' => bool, 'required' => bool (on create), 'on' => 'create'|'update',
+   *   'last' => bool).
+   *   Rules: numeric, notBlank, datetime, inList, isUnique, custom (a regex), maxLength,
+   *   naturalNumber, or the name of a method of the model that takes the value, the
+   *   fields sent and the rule's arguments and returns true, false, or the message of its failure.
+   *   As CakePHP's: a field's rules stop at its first failure unless that rule says
+   *   'last' => false; an empty value skips the rest of the field's rules at a rule
+   *   with 'allowEmpty' => true, and fails one with 'allowEmpty' => false.
    */
   protected $validate = array();
 
   /** @var array field => list of messages, from the last save() */
   public $validationErrors = array();
+  /** @var array|null the stored row of $this->id, once storedRow() read it during a save */
+  private $storedRow = null;
   /** @var mixed the id of the last row saved */
   public $id;
 
@@ -510,6 +517,7 @@ abstract class Model {
    * the first and left out of the second, whose rules take single values.
    */
   public function validates(array $fields, $update) {
+    $this->storedRow = null;
     $this->validationErrors = $this->columnErrors($fields);
     foreach ($fields as $field => $value) {
       if (is_array($value) and !count($value)) {
@@ -525,14 +533,24 @@ abstract class Model {
         if (isset($rule['on']) and $rule['on'] != ($update ? 'update' : 'create')) continue;
         $present = array_key_exists($field, $fields);
         if (!$present) {
-          if (!empty($rule['required']) and !$update) $this->invalidate($field, $rule, $name);
+          if (!empty($rule['required']) and !$update) {
+            $this->invalidate($field, $rule, $name);
+            if (!isset($rule['last']) or $rule['last']) break;
+          }
           continue;
         }
         $value = $fields[$field];
-        if (!empty($rule['allowEmpty']) and ($value === '' or $value === null)) continue;
-        if (!$this->checkRule($rule['rule'], $field, $value, $fields)) {
-          $this->invalidate($field, $rule, $name);
-          if (!empty($rule['last'])) break;
+        $empty = ($value === '' or $value === null or $value === false);
+        if (isset($rule['allowEmpty']) and $rule['allowEmpty'] === false and $empty) {
+          $result = false;
+        } else if (!empty($rule['allowEmpty']) and $empty) {
+          break;
+        } else {
+          $result = $this->checkRule($rule['rule'], $field, $value, $fields);
+        }
+        if ($result !== true) {
+          $this->invalidate($field, is_string($result) ? array('message' => $result) + $rule : $rule, $name);
+          if (!isset($rule['last']) or $rule['last']) break;
         }
       }
     }
@@ -626,6 +644,27 @@ abstract class Model {
     return $errors;
   }
 
+  /**
+   * The stored row of the row being updated ($this->id), column => value; empty
+   * when adding. For rules and beforeSave() that look at what an edit leaves as is.
+   */
+  protected function storedRow() {
+    if ($this->id === null) return array();
+    if ($this->storedRow === null) {
+      $rows = Db::rows('SELECT * FROM '.Db::quoteName(static::TABLE).' WHERE '.Db::quoteName(static::PRIMARY_KEY).' = ?',
+        array($this->id));
+      $this->storedRow = count($rows) ? $rows[0] : array();
+    }
+    return $this->storedRow;
+  }
+
+  /** The value of $field the save leaves: the one sent, else the stored one (null if none). */
+  protected function savedValue($field, array $fields) {
+    if (array_key_exists($field, $fields)) return $fields[$field];
+    $row = $this->storedRow();
+    return isset($row[$field]) ? $row[$field] : null;
+  }
+
   private function invalidate($field, array $rule, $name) {
     $this->validationErrors[$field][] = isset($rule['message']) ? $rule['message'] : (is_string($name) ? $name : 'invalid');
   }
@@ -662,8 +701,16 @@ abstract class Model {
         return Db::value($sql, $params) == 0;
       case 'multiple':
         return count(array_filter((array)$value, 'strlen')) > 0;
+      case 'maxLength':
+        return mb_strlen((string)$value, 'UTF-8') <= $args[0];
+      case 'naturalNumber':
+        // array('naturalNumber', true): 0 too
+        return (bool)preg_match(!empty($args[0]) ? '/^(?:0|[1-9]\d*)$/D' : '/^[1-9]\d*$/D', (string)$value);
       default:
-        if (method_exists($this, $rule)) return (bool)$this->$rule($value, $fields);
+        if (method_exists($this, $rule)) {
+          $result = call_user_func_array(array($this, $rule), array_merge(array($value, $fields), $args));
+          return (is_string($result) and $result !== '') ? $result : (bool)$result;
+        }
         return true; // an unknown rule name never rejected anything
     }
   }

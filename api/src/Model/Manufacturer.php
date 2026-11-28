@@ -13,6 +13,10 @@ class Manufacturer extends Model {
   );
   protected $validate = array(
     'Id' => array(array('rule' => 'numeric')),
-    'Name' => array(array('rule' => 'notBlank')),
+    // master 8d1189246f, dbc664a6f4
+    'Name' => array(
+      'notBlank' => array('rule' => 'notBlank', 'required' => true, 'message' => 'Name is required'),
+      'unique' => array('rule' => 'isUnique', 'message' => 'A manufacturer with that name already exists'),
+    ),
   );
 }

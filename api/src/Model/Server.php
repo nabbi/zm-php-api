@@ -13,5 +13,7 @@ class Server extends Model {
   );
   protected $validate = array(
     'Id' => array(array('rule' => 'numeric')),
+    // Required on add, not blank on edit (master 3ca22ce72b).
+    'Name' => array('notBlank' => array('rule' => 'notBlank', 'required' => true, 'message' => 'Server Name is required')),
   );
 }

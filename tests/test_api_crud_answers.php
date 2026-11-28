@@ -27,14 +27,14 @@ foreach (array('Stream', 'Events', 'Control', 'Monitors', 'Groups', 'Devices', '
 $users = array('admin' => userRow('admin', $all));
 // resource => array(model alias, table, fields of a valid add, the message of a failed delete)
 $resources = array(
-  'storage' => array('Storage', 'Storage', array('Name' => 'x'), 'The storage area could not be deleted.'),
+  'storage' => array('Storage', 'Storage', array('Name' => 'x', 'Path' => 'x'), 'The storage area could not be deleted.'),
   'servers' => array('Server', 'Servers', array('Name' => 'x'), 'The server could not be deleted.'),
   'server_stats' => array('ServerStat', 'Server_Stats', array('ServerId' => 1), 'The server stat could not be deleted.'),
   'camera_models' => array('CameraModel', 'Models', array('Name' => 'x', 'ManufacturerId' => 1), 'The model could not be deleted.'),
   'manufacturers' => array('Manufacturer', 'Manufacturers', array('Name' => 'x'), 'The manufacturer could not be deleted.'),
   'zone_presets' => array('ZonePreset', 'ZonePresets', array('Name' => 'x'), 'The zone preset could not be deleted.'),
   'logs' => array('Log', 'Logs', array('Message' => 'x'), 'The log could not be deleted.'),
-  'encoder_templates' => array('EncoderTemplate', 'EncoderTemplates', array('Name' => 'x', 'Encoder' => 'libx264'), null),
+  'encoder_templates' => array('EncoderTemplate', 'EncoderTemplates', array('Name' => 'x', 'Encoder' => 'libx264', 'Params' => 'x'), null),
   'roles' => array('Role', 'User_Roles', array('Name' => 'x'), 'The role could not be deleted.'),
   'states' => array('State', 'States', array('Name' => 'x', 'Definition' => ''), 'The state could not be deleted.'),
 );

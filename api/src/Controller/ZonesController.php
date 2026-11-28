@@ -2,6 +2,7 @@
 namespace ZM\Api\Controller;
 
 use ZM\Api\Http\BadRequestException;
+use ZM\Api\Http\InternalErrorException;
 use ZM\Api\Http\NotFoundException;
 use ZM\Api\Http\Response;
 use ZM\Api\Http\UnauthorizedException;
@@ -51,7 +52,10 @@ class ZonesController extends Controller {
     return array('zone' => $zone);
   }
 
-  /** {"message": "Saved", "zone": the saved zone}; the monitor's zmc restarts to take it on. */
+  /**
+   * {"message": "Saved", "zone": the saved zone}; the monitor's zmc restarts to take it on.
+   * A failed save is a 400 {"message": the errors by field, "zone": false}.
+   */
   public function add() {
     if (!$this->request->is('POST')) throw new BadRequestException('Invalid method. Should be post');
     $this->requirePermission('Monitors', 'Edit');
@@ -60,16 +64,21 @@ class ZonesController extends Controller {
     $this->requireMonitorEdit($monitorId);
     $zone = $this->model->save($this->withoutId($this->request->data));
     if (!$zone) {
-      return array('message' => $this->model->validationErrors ? $this->model->validationErrors : 'Error: ', 'zone' => false);
+      return Response::data(array('message' => $this->model->validationErrors ? $this->model->validationErrors : 'Error: ',
+        'zone' => false), $this->request->format, 400);
     }
     $monitor = new \ZM\Monitor($zone['Zone']['MonitorId']);
     $monitor->zmcControl('restart');
     return array('message' => 'Saved', 'zone' => $zone);
   }
 
+  /**
+   * {"message": "The zone has been saved."}; a failed save is a 400 {"message":
+   * "Error", "errors": {field: [errors]}}, a request that isn't a POST or PUT a 400.
+   */
   public function edit($id = null) {
     if (!$this->model->exists($id)) throw new NotFoundException('Invalid zone');
-    if (!$this->request->is('POST') and !$this->request->is('PUT')) return array('message' => '');
+    $this->requirePostOrPut();
     $this->requirePermission('Monitors', 'Edit');
     $this->requireMonitorEdit($this->zoneMonitorId($id));
     $monitorId = $this->requestMonitorId();
@@ -77,7 +86,8 @@ class ZonesController extends Controller {
     if ($this->model->save($this->withoutId($this->request->data), $id)) {
       return array('message' => 'The zone has been saved.');
     }
-    return array('message' => 'Error', 'errors' => $this->model->validationErrors);
+    // master: "Error " and a print_r() of the errors; kept as data here (docs/compatibility.md).
+    return Response::data(array('message' => 'Error', 'errors' => $this->model->validationErrors), $this->request->format, 400);
   }
 
   public function delete($id = null) {
@@ -85,8 +95,8 @@ class ZonesController extends Controller {
     $this->allowMethod('POST', 'DELETE');
     $this->requirePermission('Monitors', 'Edit');
     $this->requireMonitorEdit($this->zoneMonitorId($id));
-    $this->model->delete($id);
-    return Response::nothing($this->request->format);
+    if (!$this->model->delete($id)) throw new InternalErrorException('The zone could not be deleted.');
+    return $this->deletedAnswer();
   }
 
 

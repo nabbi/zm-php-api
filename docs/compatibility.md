@@ -60,6 +60,7 @@ Each answers where CakePHP failed; no client depends on the failure.
 | An area permission (System, Monitors, Groups, ...) the user holds through their role (User_Roles), not their own field | refused, except Events (`$user->canView('Events')`) | granted, as the web UI grants it (`ZM\User::canView()/canEdit()`): own field or role |
 | Saves checked against the columns (master 66619319d9 and after): a `MEDIUMINT` value outside 24 bits, `''` for a NOT NULL `TIME`/`YEAR` column | 500 from MySQL (master checks `MEDIUMINT` as 32 bits) | 400 with the field error |
 | `true`/`false` for a number column | 400 `must be a number` for `false` | stored as 1 / 0, as this API stored them before |
+| A monitor or zone edit that fails validation (`PUT monitors/<id>`, `PUT zones/<id>`) | 400 `{"message": "Error Array\n(\n    [Name] => ..."}`, a `print_r()` of the errors | 400 `{"message": "Error", "errors": {"Name": ["..."]}}`: the same status and leading word, the errors as data |
 
 The contract suite keeps a record of each CakePHP bug this API fixes; each
 matches its fix.

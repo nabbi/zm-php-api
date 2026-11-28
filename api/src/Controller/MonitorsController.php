@@ -3,6 +3,7 @@ namespace ZM\Api\Controller;
 
 use ZM\Api\Db\Db;
 use ZM\Api\Http\BadRequestException;
+use ZM\Api\Http\InternalErrorException;
 use ZM\Api\Http\NotFoundException;
 use ZM\Api\Http\Response;
 use ZM\Api\Http\UnauthorizedException;
@@ -66,9 +67,12 @@ class MonitorsController extends Controller {
     return array('monitor' => $row);
   }
 
-  /** {"message": "Saved"}, or the validation errors by field; the new monitor's zmc starts. */
+  /**
+   * {"message": "Saved", "id"}, or 400 {"message": the validation errors by field, "id": null};
+   * the new monitor's zmc starts.
+   */
   public function add() {
-    $this->allowMethod('POST');
+    $this->requirePost();
     global $user;
     if ($user and $user->System() != 'Edit' and $user->Monitors() != 'Create') {
       throw new UnauthorizedException('Insufficient privileges');
@@ -77,11 +81,12 @@ class MonitorsController extends Controller {
     if (count((new \ZM\Monitor())->commandFieldChangesNotAllowed($this->commandFields()))) {
       throw new UnauthorizedException('Setting the event commands requires System edit permission');
     }
-    if ($this->model->save($this->withoutId($this->request->data))) {
-      Monitor::daemonControl($this->daemonRow($this->model->id), 'start');
-      return array('message' => 'Saved');
+    $this->model->id = null;
+    if (!$this->model->save($this->withoutId($this->request->data))) {
+      return $this->saveFailed($this->model->validationErrors);
     }
-    return array('message' => $this->model->validationErrors ? $this->model->validationErrors : 'Error');
+    Monitor::daemonControl($this->daemonRow($this->model->id), 'start');
+    return $this->savedAnswer($this->model->id);
   }
 
   /**
@@ -91,7 +96,9 @@ class MonitorsController extends Controller {
    * ControlDevice and Control it read when it started. Stopped with the old row,
    * started with the saved one unless the monitor doesn't capture, is a WebSite
    * or is deleted. ZM\Monitor sends the commands to the monitor's own server in
-   * a multi-server setup. (ZoneMinder 25dba3267 for CakePHP.)
+   * a multi-server setup. (ZoneMinder 25dba3267 for CakePHP.) A failed save is a
+   * 400 {"message": "Error", "errors": {field: [errors]}}; a request that isn't
+   * a POST or PUT a 400.
    */
   public function edit($id = null) {
     if (!$this->model->exists($id)) throw new NotFoundException('Invalid monitor');
@@ -100,8 +107,10 @@ class MonitorsController extends Controller {
     if (count($monitor->commandFieldChangesNotAllowed($this->commandFields()))) {
       throw new UnauthorizedException('Changing the event commands requires System edit permission');
     }
+    $this->requirePostOrPut();
     if (!$this->model->save($this->withoutId($this->request->data), $id)) {
-      return array('message' => 'Error '.print_r($this->model->validationErrors, true));
+      // master: "Error " and a print_r() of the errors; kept as data here (docs/compatibility.md).
+      return Response::data(array('message' => 'Error', 'errors' => $this->model->validationErrors), $this->request->format, 400);
     }
     if ($monitor->Type() != 'WebSite') {
       $monitor->zmcControl('stop');
@@ -115,15 +124,15 @@ class MonitorsController extends Controller {
     return array('message' => 'Saved');
   }
 
-  /** Soft delete, as the console does: zmc and zmcontrol stop, Deleted=1, events stay. */
+  /** Soft delete, as the console does: zmc and zmcontrol stop, Deleted=1, events stay. {"message": "Deleted"}, 500 if it failed. */
   public function delete($id = null) {
     if (!$this->model->exists($id)) throw new NotFoundException('Invalid monitor');
     global $user;
     if ($user and $user->System() != 'Edit') throw new UnauthorizedException('Insufficient privileges');
     $this->allowMethod('POST', 'DELETE');
     $monitor = new \ZM\Monitor($id);
-    $monitor->delete();
-    return Response::nothing($this->request->format);
+    if (!$monitor->delete()) throw new InternalErrorException('The monitor could not be deleted.');
+    return $this->deletedAnswer();
   }
 
   /** monitors/sourceTypes: the values of Monitors.Type. */

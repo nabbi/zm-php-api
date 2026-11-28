@@ -37,7 +37,8 @@ class NotificationsController extends Controller {
   public function add() {
     if (!$this->request->is('POST')) throw new BadRequestException('POST required');
     $data = $this->record();
-    if (!$this->isAdmin() or !isset($data['UserId'])) $data['UserId'] = $this->userId();
+    $userIdGiven = ($this->isAdmin() and isset($data['UserId']));
+    if (!$userIdGiven) $data['UserId'] = $this->userId();
     if (!isset($data['CreatedOn'])) $data['CreatedOn'] = date('Y-m-d H:i:s');
     $id = null;
     if (isset($data['Token'])) {
@@ -48,6 +49,8 @@ class NotificationsController extends Controller {
         }
         $id = $existing['Notification']['Id'];
         unset($data['CreatedOn']);
+        // Re-registering a token keeps its owner unless an admin names one (master 2928ab506a).
+        if (!$userIdGiven) unset($data['UserId']);
       }
     }
     unset($data['Id']);

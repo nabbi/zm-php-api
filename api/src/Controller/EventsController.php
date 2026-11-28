@@ -556,10 +556,13 @@ class EventsController extends Controller {
     return file_exists($path) ? filesize($path) : 0;
   }
 
-  /** For an event whose MaxScoreFrameId isn't stored: the frame with its MaxScore. */
+  /**
+   * For an event whose MaxScoreFrameId isn't stored: the FrameId of its highest
+   * scoring frame, the first of equals, as view gives it (master c9de8488d5).
+   */
   private function maxScoreFrameId(array $e) {
-    $frameId = Db::value('SELECT `FrameId` FROM `Frames` WHERE `EventId` = ? AND `Score` = ? ORDER BY `FrameId` LIMIT 1',
-      array($e['Id'], $e['MaxScore']));
+    $frameId = Db::value('SELECT `FrameId` FROM `Frames` WHERE `EventId` = ? ORDER BY `Score` DESC, `FrameId` ASC LIMIT 1',
+      array($e['Id']));
     return $frameId === null ? null : (int)$frameId;
   }
 

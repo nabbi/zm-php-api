@@ -40,6 +40,8 @@ rule; `docs/compatibility.md` lists every difference.
 - CORS matches an IPv6 Origin.
 - Filter operators are master's list: AND, &&, &, ~, ^, DIV, -, %, MOD, +,
   SOUNDS LIKE and NOT IN are a 400 (66534da715).
+- Events index: an event without a stored MaxScoreFrameId gets the FrameId
+  of its highest scoring frame, as view does (c9de8488d5).
 
 ## 2.0.0-rc.1 (2026-11-08)
 

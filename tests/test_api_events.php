@@ -48,7 +48,11 @@ $db->table('Events', array('Id' => 'bigint(20) unsigned', 'MonitorId' => 'int(10
   ->on('/Sessions/', array())
   ->on('/FROM `Monitors`/', array(array('Id' => 1, 'Name' => 'front'), array('Id' => 2, 'Name' => 'hidden')))
   ->on('/FROM `Storage` WHERE/', array(array('Id' => 1, 'Name' => 'Default', 'Path' => '/var/cache/zoneminder/events', 'Scheme' => 'Medium')))
+  // Frame 3 has Event.MaxScore (stale); frame 4 has the highest Score (master c9de8488d5).
   ->on('/SELECT `FrameId` FROM `Frames` WHERE `EventId` = \? AND `Score` = \?/', array(array('FrameId' => 3)))
+  ->on('/SELECT `FrameId` FROM `Frames` WHERE `EventId` = \? ORDER BY `Score` DESC, `FrameId` ASC LIMIT 1/', function ($sql, $p) {
+    return array(array('FrameId' => 4));
+  })
   ->on('/^SELECT COUNT\(\*\) FROM `Events` AS `Event`/', function ($sql, $p) use ($events) {
     return array(array('COUNT(*)' => strpos($sql, '`Event`.`MonitorId` IN') !== false ? 2 : 3));
   })
@@ -72,8 +76,8 @@ check('unpaged: the fixed block', $a[1]['pagination'],
   array('prevPage' => false, 'nextPage' => false, 'paramType' => 'named', 'pageCount' => 1, 'options' => array(), 'page' => 1));
 check('FileSystemPath from the storage, scheme and date', $a[1]['events'][0]['Event']['FileSystemPath'],
   '/var/cache/zoneminder/events/1/2026-01-01/1');
-check('MaxScoreFrameId kept when stored, looked up when not', array($a[1]['events'][0]['Event']['MaxScoreFrameId'], $a[1]['events'][1]['Event']['MaxScoreFrameId']),
-  array(2, 3));
+check('MaxScoreFrameId kept when stored, else the highest Score frame (c9de8488d5)', array($a[1]['events'][0]['Event']['MaxScoreFrameId'], $a[1]['events'][1]['Event']['MaxScoreFrameId']),
+  array(2, 4));
 check('virtual fields in each event', array_key_exists('StartTimeSecs', $a[1]['events'][0]['Event']), true);
 $a = answered(api('GET', 'events.json?limit=2&page=1', 'viewer'));
 check('paged: the real block', array(ids($a), $a[1]['pagination']['pageCount'], $a[1]['pagination']['count'], $a[1]['pagination']['paramType']),

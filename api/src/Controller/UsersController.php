@@ -55,7 +55,11 @@ class UsersController extends CrudController {
     return $this->addAnswer($data);
   }
 
-  /** {"message": "Saved"}, or 400 with the field errors ("Error" for a self edit with nothing it may change). */
+  /**
+   * {"message": "Saved"}, or 400 with the field errors ("Error" for a self edit
+   * with nothing it may change). An empty Password leaves the password as it is,
+   * for an admin too, as in the web UI (master ab4b1741c5).
+   */
   public function edit($id = null) {
     global $user;
     $self = ($user and $user->Id() == $id and ZM_USER_SELF_EDIT);
@@ -68,6 +72,8 @@ class UsersController extends CrudController {
     if ($user and $user->System() != 'Edit') {
       $data = array('User' => $this->selfEditable($data));
       if (!count($data['User'])) return $this->saveFailed(array(), array());
+    } else {
+      $data = self::withoutEmptyPassword($data);
     }
     $this->requireLanguage($data);
     return $this->editAnswer($data, $id);
@@ -116,6 +122,21 @@ class UsersController extends CrudController {
     }
     if (isset($fields['Password']) and (string)$fields['Password'] === '') unset($fields['Password']);
     return $fields;
+  }
+
+  /** $data without a Password that is empty ('' or null): no password change. */
+  private static function withoutEmptyPassword(array $data) {
+    if (isset($data['User']) and is_array($data['User'])) {
+      if (array_key_exists('Password', $data['User']) and self::emptyPassword($data['User']['Password'])) unset($data['User']['Password']);
+    } else if (array_key_exists('Password', $data) and self::emptyPassword($data['Password'])) {
+      unset($data['Password']);
+    }
+    return $data;
+  }
+
+  /** '' and null: no password; '0' is one. */
+  private static function emptyPassword($value) {
+    return $value === null or (is_string($value) and $value === '');
   }
 
   /**

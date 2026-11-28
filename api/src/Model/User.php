@@ -7,7 +7,8 @@ use ZM\Api\Db\Model;
  * A user account (Users). The password hash is never read into answers, also
  * when users are listed under another record (a role's users); a password sent
  * in a save is stored bcrypt-hashed and revokes the user's tokens issued so far
- * (TokenMinExpiry). Saving or deleting one empties the TokenCache, so the
+ * (TokenMinExpiry); an update never stores an empty one. Rows read at
+ * recursive >= 0 carry the user's Role (master a3d7091ca3). Saving or deleting one empties the TokenCache, so the
  * change applies to tokens in use at once.
  */
 class User extends Model {
@@ -28,11 +29,6 @@ class User extends Model {
     'Password' => array('required' => array('rule' => 'notEmpty', 'message' => 'A password is required', 'required' => true)),
   );
 
-  /** Only the user's own columns: answers have never included the joined Role. */
-  protected function defaultFields() {
-    return array_map(function ($c) { return 'User.'.$c; }, $this->readColumns());
-  }
-
   protected function readColumns() {
     return array_values(array_diff($this->columns(), array('Password')));
   }
@@ -49,7 +45,11 @@ class User extends Model {
   }
 
   protected function beforeSave(array $fields, $update) {
-    if (!empty($fields['Password'])) {
+    // An empty Password is no password change, whoever sends it.
+    if ($update and array_key_exists('Password', $fields) and ($fields['Password'] === null or $fields['Password'] === '')) {
+      unset($fields['Password']);
+    }
+    if (isset($fields['Password']) and $fields['Password'] !== '') {
       $fields['Password'] = password_hash($fields['Password'], PASSWORD_BCRYPT);
       // A password change revokes the user's tokens: validateToken() refuses any
       // token issued before TokenMinExpiry, as the options page's revoke does.

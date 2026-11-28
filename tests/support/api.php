@@ -244,6 +244,8 @@ function useDb(FakeDb $db) {
     apcu_delete(new \APCUIterator('/^zm-php-api:/'));
   }
   if (!$db->has('Users')) $db->table('Users', USERS_COLUMNS);
+  // Users rows are read with their Role (User_Roles), on master and 1.38 alike.
+  if (!$db->has('User_Roles')) $db->table('User_Roles', array('Id' => 'int(10) unsigned', 'Name' => 'varchar(64)'));
   \ZM\Api\Db\Db::$connection = $db;
   $GLOBALS['dbConn'] = $db;
 }

@@ -1,6 +1,7 @@
 <?php
 namespace ZM\Api\Controller;
 
+use ZM\Api\Http\BadRequestException;
 
 /**
  * /states: run states, and switching ZoneMinder between them. Needs System=View;
@@ -25,11 +26,15 @@ class StatesController extends CrudController {
 
   /**
    * states/change/<command>: run zmpkg.pl <command>: start, stop, restart, or the
-   * name of a state to switch to. Answers {"blah": <zmpkg.pl's last line>}.
+   * name of a state to switch to. Answers {"blah": <zmpkg.pl's last line>}; without
+   * one, 400 "A state name is required" (master 42837b5593).
    */
   public function change($command = null) {
     $this->requireEdit();
     \ZM\Api\Auth::requireExplicitForGet($this->request);
+    if ($command === null or is_array($command) or (string)$command === '') {
+      throw new BadRequestException('A state name is required');
+    }
     return array('blah' => exec(ZM_PATH_BIN.'/zmpkg.pl '.escapeshellarg((string)$command)));
   }
 }

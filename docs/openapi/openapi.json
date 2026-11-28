@@ -13305,7 +13305,7 @@
           "States"
         ],
         "summary": "Start, stop or restart ZoneMinder, or switch run state",
-        "description": "Run zmpkg.pl <command>: start, stop, restart, or the name of a state to switch to. Answers {\"blah\": <zmpkg.pl's last line>}.\n\nNeeds: System View.",
+        "description": "Run zmpkg.pl <command>: start, stop, restart, or the name of a state to switch to. Answers {\"blah\": <zmpkg.pl's last line>}; without one, 400 \"A state name is required\" (master 42837b5593).\n\nNeeds: System View.",
         "parameters": [
           {
             "name": "command",
@@ -13340,6 +13340,16 @@
               }
             }
           },
+          "400": {
+            "description": "Bad request: `A state name is required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Not logged in, or not allowed: `Insufficient Privileges`; `Insufficient privileges`",
             "content": {
@@ -13358,7 +13368,7 @@
           "States"
         ],
         "summary": "Start, stop or restart ZoneMinder, or switch run state",
-        "description": "Run zmpkg.pl <command>: start, stop, restart, or the name of a state to switch to. Answers {\"blah\": <zmpkg.pl's last line>}.\n\nNeeds: System View.",
+        "description": "Run zmpkg.pl <command>: start, stop, restart, or the name of a state to switch to. Answers {\"blah\": <zmpkg.pl's last line>}; without one, 400 \"A state name is required\" (master 42837b5593).\n\nNeeds: System View.",
         "parameters": [
           {
             "name": "command",
@@ -13389,6 +13399,16 @@
                   "required": [
                     "blah"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `A state name is required`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -16118,7 +16138,7 @@
           "Users"
         ],
         "summary": "List users",
-        "description": "Needs: System View.",
+        "description": "Each user with their Role (master a3d7091ca3).\n\nNeeds: System View.",
         "x-zm-action": "Users::index",
         "x-zm-permissions": [
           "System View"
@@ -16138,6 +16158,9 @@
                         "properties": {
                           "User": {
                             "$ref": "#/components/schemas/User"
+                          },
+                          "Role": {
+                            "$ref": "#/components/schemas/Role"
                           }
                         },
                         "required": [
@@ -16433,7 +16456,7 @@
           "Users"
         ],
         "summary": "List users",
-        "description": "Needs: System View.",
+        "description": "Each user with their Role (master a3d7091ca3).\n\nNeeds: System View.",
         "parameters": [
           {
             "name": "paging",
@@ -16464,6 +16487,9 @@
                         "properties": {
                           "User": {
                             "$ref": "#/components/schemas/User"
+                          },
+                          "Role": {
+                            "$ref": "#/components/schemas/Role"
                           }
                         },
                         "required": [
@@ -16559,7 +16585,7 @@
           "Users"
         ],
         "summary": "View one user",
-        "description": "Needs: System View.",
+        "description": "The user with their Role (master a3d7091ca3).\n\nNeeds: System View.",
         "parameters": [
           {
             "name": "id",
@@ -16588,6 +16614,9 @@
                       "properties": {
                         "User": {
                           "$ref": "#/components/schemas/User"
+                        },
+                        "Role": {
+                          "$ref": "#/components/schemas/Role"
                         }
                       },
                       "required": [
@@ -16630,7 +16659,7 @@
           "Users"
         ],
         "summary": "Change a user",
-        "description": "Needs: System View.",
+        "description": "An empty Password leaves the password as it is (master ab4b1741c5).\n\nNeeds: System View.",
         "parameters": [
           {
             "name": "id",
@@ -16763,7 +16792,7 @@
           "Users"
         ],
         "summary": "Change a user",
-        "description": "Needs: System View.",
+        "description": "An empty Password leaves the password as it is (master ab4b1741c5).\n\nNeeds: System View.",
         "parameters": [
           {
             "name": "id",

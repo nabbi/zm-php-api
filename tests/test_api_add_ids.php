@@ -7,6 +7,8 @@
 // What must hold, for each resource and row 3 existing:
 //   - an add whose body names Id 3 (Model[Id] or a bare Id) inserts a new row
 //     without that Id; nothing is updated
+//   - an edit of row 3 whose body names another Id, or Id null, updates row 3
+//     and never sets Id (master 561b3810c, #8484)
 //
 // Run: tests/run.sh test_api_add_ids.php
 
@@ -60,6 +62,24 @@ foreach ($resources as $name => $r) {
     check("$name, $how: one INSERT without the Id, no UPDATE",
       array(count($w), isset($w[0]) ? strpos($w[0], "INSERT INTO `$table`") === 0 : false, isset($w[0]) ? strpos($w[0], '`Id`') : null),
       array(1, true, false));
+  }
+}
+
+// master 561b3810c (#8484): CakePHP's State had no $primaryKey, so a body Id renumbered the
+// state an edit was addressed to, and {"Id": null} was written as Id = NULL (a 500).
+foreach ($resources as $name => $r) {
+  list($alias, $table, $fields) = $r;
+  foreach (array("$alias"."[Id] 9" => array('form', array($alias => array('Id' => 9) + $fields)),
+      'a bare Id 9' => array('form', array('Id' => 9) + $fields),
+      'a JSON Id null' => array('json', array($alias => array('Id' => null) + $fields))) as $how => list($kind, $body)) {
+    $db->queries = array();
+    $a = ($kind == 'json') ? answered(apiJson('PUT', "$name/edit/3.json", 'admin', json_encode($body)))
+      : answered(api('PUT', "$name/edit/3.json", 'admin', $body));
+    $updates = array_values(array_filter($db->queries, function ($q) use ($table) { return strpos($q[0], "UPDATE `$table`") === 0; }));
+    $set = isset($updates[0]) ? preg_replace('/ WHERE .*/s', '', $updates[0][0]) : null;
+    check("$name edit, $how: 200, one UPDATE of row 3, Id not set",
+      array($a[0], count($updates), $set === null ? null : strpos($set, '`Id`'), isset($updates[0]) ? (string)end($updates[0][1]) : null),
+      array(200, 1, false, '3'));
   }
 }
 

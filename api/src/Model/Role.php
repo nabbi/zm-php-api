@@ -11,6 +11,8 @@ class Role extends Model {
   protected $hasMany = array(
     'RoleGroupPermission' => array('model' => RoleGroupPermission::class, 'foreignKey' => 'RoleId', 'dependent' => true),
     'RoleMonitorPermission' => array('model' => RoleMonitorPermission::class, 'foreignKey' => 'RoleId', 'dependent' => true),
-    'User' => array('model' => User::class, 'foreignKey' => 'RoleId'),
+    // A role's members without their password hash, tokens' expiry or permissions (master d9e9ec159b).
+    'User' => array('model' => User::class, 'foreignKey' => 'RoleId',
+      'fields' => array('Id', 'Username', 'Name', 'Email', 'Phone', 'Language', 'Enabled', 'RoleId')),
   );
 }

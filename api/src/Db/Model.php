@@ -47,7 +47,8 @@ abstract class Model {
    *   habtm:      'model' => class, 'joinTable', 'foreignKey' (join column for this table),
    *               'associationForeignKey' (join column for the other), 'with' (the
    *               join row's name in answers)
-   * Any of them may add 'conditions' and 'order'.
+   * Any of them may add 'conditions' and 'order'; hasMany also 'fields', the
+   * columns its rows answer (those the table has, the foreignKey among them).
    */
   protected $belongsTo = array();
   protected $hasOne = array();
@@ -278,8 +279,13 @@ abstract class Model {
       $model = new $a['model']();
       $conditions = array($model::ALIAS.'.'.$a['foreignKey'] => $ids);
       if (!empty($a['conditions'])) $conditions = array($conditions, $a['conditions']);
-      $children = $model->find('all', array('conditions' => $conditions, 'recursive' => $recursive - 2,
-        'order' => isset($a['order']) ? $a['order'] : null));
+      $options = array('conditions' => $conditions, 'recursive' => $recursive - 2,
+        'order' => isset($a['order']) ? $a['order'] : null);
+      if (!empty($a['fields'])) {
+        $options['fields'] = array_map(function ($c) use ($model) { return $model::ALIAS.'.'.$c; },
+          array_values(array_intersect($a['fields'], $model->columns())));
+      }
+      $children = $model->find('all', $options);
       $byParent = array();
       foreach ($children as $child) {
         $flat = $child[$model::ALIAS];

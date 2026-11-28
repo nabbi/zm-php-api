@@ -17566,7 +17566,7 @@
           "Zones"
         ],
         "summary": "Add a zone",
-        "description": "{\"message\": \"Saved\", \"zone\": the saved zone}; the monitor's zmc restarts to take it on.\n\nNeeds: Monitors View, Monitors Edit.",
+        "description": "{\"message\": \"Saved\", \"zone\": the saved zone}; the monitor's zmc restarts to take it on, unless it is a WebSite or deleted (master 43cc08e198, 0b2eea0e72).\n\nNeeds: Monitors View, Monitors Edit.",
         "x-zm-action": "Zones::add",
         "x-zm-permissions": [
           "Monitors View",
@@ -17707,7 +17707,7 @@
           "Zones"
         ],
         "summary": "Delete a zone",
-        "description": "Needs: Monitors View, Monitors Edit.",
+        "description": "{\"message\": \"Deleted\"}; the monitor's zmc restarts without the zone (master a6a0cb33f4, 0b2eea0e72).\n\nNeeds: Monitors View, Monitors Edit.",
         "parameters": [
           {
             "name": "id",
@@ -17920,7 +17920,7 @@
           "Zones"
         ],
         "summary": "Change a zone",
-        "description": "Needs: Monitors View, Monitors Edit.",
+        "description": "{\"message\": \"The zone has been saved.\"}; the monitor's zmc reloads its zones, and so does the zmc of the monitor the zone moved to (master a6a0cb33f4, 0b2eea0e72).\n\nNeeds: Monitors View, Monitors Edit.",
         "parameters": [
           {
             "name": "id",
@@ -18051,7 +18051,7 @@
           "Zones"
         ],
         "summary": "Change a zone",
-        "description": "Needs: Monitors View, Monitors Edit.",
+        "description": "{\"message\": \"The zone has been saved.\"}; the monitor's zmc reloads its zones, and so does the zmc of the monitor the zone moved to (master a6a0cb33f4, 0b2eea0e72).\n\nNeeds: Monitors View, Monitors Edit.",
         "parameters": [
           {
             "name": "id",
@@ -18182,7 +18182,7 @@
           "Zones"
         ],
         "summary": "Delete a zone",
-        "description": "Needs: Monitors View, Monitors Edit.",
+        "description": "{\"message\": \"Deleted\"}; the monitor's zmc restarts without the zone (master a6a0cb33f4, 0b2eea0e72).\n\nNeeds: Monitors View, Monitors Edit.",
         "parameters": [
           {
             "name": "id",

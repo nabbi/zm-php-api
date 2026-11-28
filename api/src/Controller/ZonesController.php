@@ -54,7 +54,8 @@ class ZonesController extends Controller {
   }
 
   /**
-   * {"message": "Saved", "zone": the saved zone}; the monitor's zmc restarts to take it on.
+   * {"message": "Saved", "zone": the saved zone}; the monitor's zmc restarts to take
+   * it on, unless it is a WebSite or deleted (master 43cc08e198, 0b2eea0e72).
    * A failed save is a 400 {"message": the errors by field, "zone": false}.
    */
   public function add() {
@@ -69,35 +70,42 @@ class ZonesController extends Controller {
       return Response::data(array('message' => $this->model->validationErrors ? $this->model->validationErrors : 'Error: ',
         'zone' => false), $this->request->format, 400);
     }
-    $monitor = new \ZM\Monitor($zone['Zone']['MonitorId']);
-    $monitor->zmcControl('restart');
+    $this->zmcControl($zone['Zone']['MonitorId'], 'restart');
     return array('message' => 'Saved', 'zone' => $zone);
   }
 
   /**
-   * {"message": "The zone has been saved."}; a failed save is a 400 {"message":
-   * "Error", "errors": {field: [errors]}}, a request that isn't a POST or PUT a 400.
+   * {"message": "The zone has been saved."}; the monitor's zmc reloads its zones,
+   * and so does the zmc of the monitor the zone moved to (master a6a0cb33f4,
+   * 0b2eea0e72). A failed save is a 400 {"message": "Error", "errors": {field:
+   * [errors]}}, a request that isn't a POST or PUT a 400.
    */
   public function edit($id = null) {
     if (!$this->model->exists($id)) throw new NotFoundException('Invalid zone');
     $this->requirePostOrPut();
     $this->requirePermission('Monitors', 'Edit');
-    $this->requireMonitorEdit($this->zoneMonitorId($id));
+    $oldMonitorId = $this->zoneMonitorId($id);
+    $this->requireMonitorEdit($oldMonitorId);
     $monitorId = $this->requestMonitorId();
     if ($monitorId !== null) $this->requireMonitorEdit($monitorId);
     if ($this->model->save($this->withoutId($this->request->data), $id)) {
+      $this->zmcControl($oldMonitorId, 'reload');
+      if ($monitorId !== null and $monitorId != $oldMonitorId) $this->zmcControl($monitorId, 'reload');
       return array('message' => 'The zone has been saved.');
     }
     // master: "Error " and a print_r() of the errors; kept as data here (docs/compatibility.md).
     return Response::data(array('message' => 'Error', 'errors' => $this->model->validationErrors), $this->request->format, 400);
   }
 
+  /** {"message": "Deleted"}; the monitor's zmc restarts without the zone (master a6a0cb33f4, 0b2eea0e72). */
   public function delete($id = null) {
     if (!$this->model->exists($id)) throw new NotFoundException('Invalid zone');
     $this->allowMethod('POST', 'DELETE');
     $this->requirePermission('Monitors', 'Edit');
-    $this->requireMonitorEdit($this->zoneMonitorId($id));
+    $monitorId = $this->zoneMonitorId($id);
+    $this->requireMonitorEdit($monitorId);
     if (!$this->model->delete($id)) throw new InternalErrorException('The zone could not be deleted.');
+    $this->zmcControl($monitorId, 'restart');
     return $this->deletedAnswer();
   }
 
@@ -111,6 +119,16 @@ class ZonesController extends Controller {
     $monitorId = $this->requestField('Zone', 'MonitorId');
     if ($monitorId !== null and !is_scalar($monitorId)) throw new BadRequestException('MonitorId must be a number');
     return $monitorId;
+  }
+
+  /**
+   * zmc <mode> for monitor $monitorId through ZM\Monitor (on its own server in a
+   * multi-server setup); nothing for a WebSite, which has no zmc, or a deleted
+   * monitor (master 43cc08e198, 0b2eea0e72).
+   */
+  private function zmcControl($monitorId, $mode) {
+    $monitor = new \ZM\Monitor($monitorId);
+    if ($monitor->Id() and $monitor->Type() != 'WebSite' and !$monitor->Deleted()) $monitor->zmcControl($mode);
   }
 
   /** @throws NotFoundException for no such monitor or a deleted one (master a6a3a0bb1c) */

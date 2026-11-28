@@ -1073,6 +1073,183 @@
         }
       }
     },
+    "/controls/command/{id}.json": {
+      "post": {
+        "operationId": "controls.command",
+        "tags": [
+          "Controls"
+        ],
+        "summary": "Send a PTZ command to a monitor",
+        "description": "Sends one PTZ command to a controllable monitor, as the web UI's control requests do (master 2649b3cf4d): ZoneMinder's buildControlCommand() builds it and zmcontrol.pl gets it. The command must be one the monitor's control offers; xge, yge, x, y, scale and preset must be numbers. Saving a preset (presetSet) needs Control Edit. A monitor another server records answers 400 Failed, as master.\n\nNeeds: Control View.",
+        "x-zm-action": "Controls::command",
+        "x-zm-permissions": [
+          "Control View"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The monitor's id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The command and its parameters, as `Control[name]` or bare fields, a JSON object, or the query string.",
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "control": {
+                    "type": "string",
+                    "description": "The command: one of the monitor's control's commands (moveConUp, presetGoto, wake, ...), presetGoto<n>/audioPlay<n>, or moveMap/movePseudoMap/moveConMap with x and y"
+                  },
+                  "xge": {
+                    "type": "string",
+                    "description": "Horizontal speed or step, percent"
+                  },
+                  "yge": {
+                    "type": "string",
+                    "description": "Vertical speed or step, percent"
+                  },
+                  "x": {
+                    "type": "string"
+                  },
+                  "y": {
+                    "type": "string"
+                  },
+                  "scale": {
+                    "type": "string",
+                    "description": "The scale x and y are in, over 100"
+                  },
+                  "preset": {
+                    "type": "string"
+                  },
+                  "newLabel": {
+                    "type": "string",
+                    "description": "presetSet: the preset's new label"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "control": {
+                    "type": "string",
+                    "description": "The command: one of the monitor's control's commands (moveConUp, presetGoto, wake, ...), presetGoto<n>/audioPlay<n>, or moveMap/movePseudoMap/moveConMap with x and y"
+                  },
+                  "xge": {
+                    "type": "string",
+                    "description": "Horizontal speed or step, percent"
+                  },
+                  "yge": {
+                    "type": "string",
+                    "description": "Vertical speed or step, percent"
+                  },
+                  "x": {
+                    "type": "string"
+                  },
+                  "y": {
+                    "type": "string"
+                  },
+                  "scale": {
+                    "type": "string",
+                    "description": "The scale x and y are in, over 100"
+                  },
+                  "preset": {
+                    "type": "string"
+                  },
+                  "newLabel": {
+                    "type": "string",
+                    "description": "presetSet: the preset's new label"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Success"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `Invalid monitor id`; `Monitor is not controllable`; `Invalid control command`; `Invalid <parameter>`; `preset is required`; `No command received`; or not sent: `{\"message\": \"Failed\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "const": "Failed"
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in, or not allowed: `Insufficient Privileges`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: `Invalid monitor`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Not a POST: `Invalid method. Should be post`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/encoder_templates.json": {
       "get": {
         "operationId": "encoder_templates.index",
@@ -10434,6 +10611,183 @@
           },
           "500": {
             "description": "The delete failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/monitors/{id}/control.json": {
+      "post": {
+        "operationId": "monitors.control",
+        "tags": [
+          "Controls"
+        ],
+        "summary": "Send a PTZ command to a monitor",
+        "description": "Sends one PTZ command to a controllable monitor, as the web UI's control requests do (master 2649b3cf4d): ZoneMinder's buildControlCommand() builds it and zmcontrol.pl gets it. The command must be one the monitor's control offers; xge, yge, x, y, scale and preset must be numbers. Saving a preset (presetSet) needs Control Edit. A monitor another server records answers 400 Failed, as master. The same as controls/command/<id>.\n\nNeeds: Control View.",
+        "x-zm-action": "Controls::command",
+        "x-zm-permissions": [
+          "Control View"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The monitor's id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The command and its parameters, as `Control[name]` or bare fields, a JSON object, or the query string.",
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "control": {
+                    "type": "string",
+                    "description": "The command: one of the monitor's control's commands (moveConUp, presetGoto, wake, ...), presetGoto<n>/audioPlay<n>, or moveMap/movePseudoMap/moveConMap with x and y"
+                  },
+                  "xge": {
+                    "type": "string",
+                    "description": "Horizontal speed or step, percent"
+                  },
+                  "yge": {
+                    "type": "string",
+                    "description": "Vertical speed or step, percent"
+                  },
+                  "x": {
+                    "type": "string"
+                  },
+                  "y": {
+                    "type": "string"
+                  },
+                  "scale": {
+                    "type": "string",
+                    "description": "The scale x and y are in, over 100"
+                  },
+                  "preset": {
+                    "type": "string"
+                  },
+                  "newLabel": {
+                    "type": "string",
+                    "description": "presetSet: the preset's new label"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "control": {
+                    "type": "string",
+                    "description": "The command: one of the monitor's control's commands (moveConUp, presetGoto, wake, ...), presetGoto<n>/audioPlay<n>, or moveMap/movePseudoMap/moveConMap with x and y"
+                  },
+                  "xge": {
+                    "type": "string",
+                    "description": "Horizontal speed or step, percent"
+                  },
+                  "yge": {
+                    "type": "string",
+                    "description": "Vertical speed or step, percent"
+                  },
+                  "x": {
+                    "type": "string"
+                  },
+                  "y": {
+                    "type": "string"
+                  },
+                  "scale": {
+                    "type": "string",
+                    "description": "The scale x and y are in, over 100"
+                  },
+                  "preset": {
+                    "type": "string"
+                  },
+                  "newLabel": {
+                    "type": "string",
+                    "description": "presetSet: the preset's new label"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Success"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `Invalid monitor id`; `Monitor is not controllable`; `Invalid control command`; `Invalid <parameter>`; `preset is required`; `No command received`; or not sent: `{\"message\": \"Failed\"}`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "const": "Failed"
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in, or not allowed: `Insufficient Privileges`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: `Invalid monitor`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Not a POST: `Invalid method. Should be post`",
             "content": {
               "application/json": {
                 "schema": {

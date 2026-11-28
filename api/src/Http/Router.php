@@ -24,6 +24,7 @@ use ZM\Api\Compat;
  *   POST   <resource>/<id>        edit
  *   DELETE <resource>/<id>        delete
  *   any    <controller>/<action>[/<arg>...]
+ *   any    monitors/<id>/control  controls/command/<id>
  *
  * The first block applies only to the names in RESOURCES (and ALIASES). Every controller also
  * answers the last form, which is the only way to reach the non-CRUD actions
@@ -75,6 +76,10 @@ class Router {
           return self::route($request, $name, $actions[$request->method], array($s[1]));
         }
       }
+    }
+    // monitors/<id>/control: a PTZ command, as controls/command/<id> (master 2649b3cf4d).
+    if ($name == 'monitors' and count($s) == 3 and ctype_digit($s[1]) and $s[2] === 'control') {
+      return self::route($request, 'controls', 'command', array($s[1]));
     }
     if ($name == 'pages') {
       return self::route($request, 'pages', 'display', array_slice($s, 1));

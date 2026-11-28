@@ -35,7 +35,9 @@ master, so where 1.38's CakePHP API differs from master's, it follows master:
 | `monitors/alarm/.../command:on` with `cause=` | cause dropped, the event says "Forced Web" | the same: 1.38's zmu has no `--cause`, so it isn't passed (`Compat::zmuTakesCause()`). With a zmu that has it, the filtered cause is recorded |
 | `tags` add, edit, delete | 500 | they work, as on master |
 | `PUT configs/edit/ZM_AUTH_HASH_SECRET` with a Value shorter than 32 characters, or the shipped default | saved (1.38's php-jwt 5 takes any key) | 400, as on master (`Compat::authHashSecretValid()`), so the secret still works after an upgrade |
-| `events/video/<id>`, `events/archiveBulk`, `tags/assign`, `tags/unassign` | 404 (no such action) | they work, as on master: 1.38 has what they use (`ZM\Event::createVideo()`, the `Events_Tags` table) |
+| `events/video/<id>`, `events/archiveBulk`, `tags/assign`, `tags/unassign`, `controls/command/<id>`, `monitors/<id>/control` | 404 (no such action or route) | they work, as on master: 1.38 has what they use (`ZM\Event::createVideo()`, the `Events_Tags` table, `buildControlCommand()`) |
+| `controls/command/<id>` with `presetSet` by a user with Control View | (no such action) | 401, as master's `buildControlCommand()` refuses it; 1.38's would send it to the camera |
+| `controls/command/<id>` for a monitor another server records | (no such action) | 400 `Failed`, as master; 1.38's `sendControlCommand()` would pass the command to that server's daemonControl |
 | `tags` index | no `Events` count in each tag | each tag's `Events`, as on master |
 
 The contract suite on 1.38 (see `testing.md`) differs from stock 1.38 in exactly
@@ -74,6 +76,7 @@ Each answers where CakePHP failed; no client depends on the failure.
 | `true`/`false` for a number column | 400 `must be a number` for `false` | stored as 1 / 0, as this API stored them before |
 | A monitor Name or a notification Interval ending in a newline (`"cam\n"`, `"5\n"`) | saved: the rules' `$` matches before a final newline (master 7ed5e0be24, 79f9f593b8) | 400 with the field error |
 | A monitor or zone edit that fails validation (`PUT monitors/<id>`, `PUT zones/<id>`) | 400 `{"message": "Error Array\n(\n    [Name] => ..."}`, a `print_r()` of the errors | 400 `{"message": "Error", "errors": {"Name": ["..."]}}`: the same status and leading word, the errors as data |
+| `controls/command/<id>`, `monitors/<id>/control` | any command whose name, less trailing digits, the control offers (`wake5`); x/y map commands on any control; numbers as given; `presetSet` by a Control viewer answers 400 `No command received` | numbered only `presetGoto<n>`/`audioPlay<n>`; map commands only on a control that moves; xge, yge, x, y, scale, preset must be numbers (400 `Invalid <name>`); `presetSet` by a Control viewer is a 401 and needs a preset |
 | `events/archive/<id>`, `events/archiveBulk` with `archived=1`, by a user with Events View | archived: archiving needs only view rights (master 8e60f1f3a8) | refused (401; in `refused` for the bulk form): both ways need edit rights on the event, as the web UI's archive action |
 
 The contract suite keeps a record of each CakePHP bug this API fixes; each

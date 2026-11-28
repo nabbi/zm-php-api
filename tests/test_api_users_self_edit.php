@@ -10,7 +10,9 @@
 //   - an empty Password leaves the password alone; a new one also sets
 //     TokenMinExpiry, revoking the user's tokens issued so far (as ZoneMinder
 //     master does, GHSA-5w6w); nothing else writes it
-//   - a Language must be a lang file's name: no paths, no missing files
+//   - a Language must be a lang file's name: no paths, no missing files; for
+//     an admin's add and edit too (as the web UI's user save since master
+//     5ff3e2710a), where CakePHP took any string
 //
 // Run: tests/run.sh test_api_users_self_edit.php
 
@@ -21,6 +23,7 @@ require_once __DIR__.'/support/api.php';
 $users = array(
   'self' => userRow('self', array('Monitors' => 'View')),
   'other' => userRow('other', array('Monitors' => 'View')),
+  'admin' => userRow('admin', array('System' => 'Edit')),
 );
 $byId = array();
 foreach ($users as $u) $byId[$u['Id']] = $u;
@@ -48,11 +51,12 @@ $db->table('Users', USERS_COLUMNS)
     }
     return $rows;
   })
-  ->on('/^UPDATE `Users` SET/', array());
+  ->on('/^(UPDATE|INSERT INTO) `Users`/', array())
+  ->on('/./', array());
 apiBoot($db);
 
 function writes(FakeDb $db) {
-  return array_values(array_filter($db->queries, function ($q) { return strpos($q[0], 'UPDATE') === 0; }));
+  return array_values(array_filter($db->queries, function ($q) { return preg_match('/^(UPDATE|INSERT)/', $q[0]); }));
 }
 
 echo "reach\n";
@@ -101,5 +105,29 @@ foreach (array('../../../../etc/passwd', 'en_gb/../../x', 'xx_yy', 'default', 'e
 }
 $a = answered(api('PUT', "users/edit/$selfId.json", 'self', array('User' => array('Language' => array('en_gb')))));
 check('Language as an array: 400', $a[0], 400);
+
+echo "language, by an admin\n";
+foreach (array('../../../../etc/passwd', 'en_gb/../../x', 'xx_yy', 'en_gb.php') as $lang) {
+  $db->queries = array();
+  $a = answered(api('PUT', "users/edit/$otherId.json", 'admin', array('User' => array('Language' => $lang))));
+  check("edit, Language '$lang': 400, nothing written", array($a[0], count(writes($db))), array(400, 0));
+  $db->queries = array();
+  $a = answered(api('POST', 'users.json', 'admin', array('User' => array('Username' => 'new', 'Password' => 'pw', 'Language' => $lang))));
+  check("add, Language '$lang': 400, nothing written", array($a[0], count(writes($db))), array(400, 0));
+}
+$db->queries = array();
+$a = answered(api('PUT', "users/edit/$otherId.json", 'admin', array('Language' => '../x')));
+check('edit, a bare Language: 400, nothing written', array($a[0], count(writes($db))), array(400, 0));
+$a = answered(api('PUT', "users/edit/$otherId.json", 'admin', array('User' => array('Language' => array('en_gb')))));
+check('edit, Language as an array: 400', $a[0], 400);
+$db->queries = array();
+$a = answered(api('PUT', "users/edit/$otherId.json", 'admin', array('User' => array('Language' => 'de_de'))));
+check('edit, a lang file\'s name: saved', array($a[0], $a[1]['message'], count(writes($db))), array(200, 'Saved', 1));
+$db->queries = array();
+$a = answered(api('PUT', "users/edit/$otherId.json", 'admin', array('User' => array('Language' => '', 'Name' => 'x'))));
+check('edit, an empty Language: saved', array($a[0], $a[1]['message']), array(200, 'Saved'));
+$db->queries = array();
+$a = answered(api('POST', 'users.json', 'admin', array('User' => array('Username' => 'new', 'Password' => 'pw', 'Language' => 'en_us'))));
+check('add, a lang file\'s name: saved', array($a[0], $a[1]['message'], count(writes($db))), array(200, 'Saved', 1));
 
 done();

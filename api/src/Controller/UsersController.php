@@ -49,7 +49,9 @@ class UsersController extends CrudController {
     if (!$this->request->is('POST')) return array('message' => 'Add without post data');
     $this->requireEdit();
     $this->model->id = null;
-    return $this->saveAnswer($this->withoutPrimaryKey($this->request->data), null);
+    $data = $this->withoutPrimaryKey($this->request->data);
+    $this->requireLanguage($data);
+    return $this->saveAnswer($data, null);
   }
 
   public function edit($id = null) {
@@ -66,6 +68,7 @@ class UsersController extends CrudController {
       $data = array('User' => $this->selfEditable($data));
       if (!count($data['User'])) return array('message' => 'Error');
     }
+    $this->requireLanguage($data);
     return $this->saveAnswer($data, $id);
   }
 
@@ -92,8 +95,8 @@ class UsersController extends CrudController {
 
   /**
    * The SELF_EDITABLE fields of a self edit, as the web UI takes them: an empty
-   * Password leaves the password alone; a Language must name a lang file.
-   * @throws BadRequestException for a Language with no lang file
+   * Password leaves the password alone; requireLanguage() checks the Language.
+   * @throws BadRequestException for a field that isn't a plain value
    */
   private function selfEditable(array $data) {
     $record = (isset($data['User']) and is_array($data['User'])) ? $data['User'] : $data;
@@ -102,14 +105,23 @@ class UsersController extends CrudController {
       if (!is_scalar($value)) throw new BadRequestException("Invalid $name");
     }
     if (isset($fields['Password']) and (string)$fields['Password'] === '') unset($fields['Password']);
-    if (isset($fields['Language']) and (string)$fields['Language'] !== '') {
-      // A Language names a file the web UI includes: only a lang file's own name.
-      if (!preg_match('/^[a-z0-9]{2,5}_[a-z0-9]{2,5}$/', $fields['Language'])
-          or !is_file(ZM_PATH_WEB.'/lang/'.$fields['Language'].'.php')) {
-        throw new BadRequestException('Invalid Language');
-      }
-    }
     return $fields;
+  }
+
+  /**
+   * A Language names a file the web UI includes: only a lang file's own name,
+   * for an admin too (as the web UI's user save since master 5ff3e2710a).
+   * @throws BadRequestException for any other non-empty Language
+   */
+  private function requireLanguage(array $data) {
+    $record = (isset($data['User']) and is_array($data['User'])) ? $data['User'] : $data;
+    if (!isset($record['Language'])) return;
+    $language = $record['Language'];
+    if (is_scalar($language) and (string)$language === '') return;
+    if (!is_string($language) or !preg_match('/^[a-z0-9]{2,5}_[a-z0-9]{2,5}$/', $language)
+        or !is_file(ZM_PATH_WEB.'/lang/'.$language.'.php')) {
+      throw new BadRequestException('Invalid Language');
+    }
   }
 
   private function saveAnswer(array $data, $id) {

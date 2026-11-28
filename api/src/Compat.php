@@ -46,6 +46,7 @@ final class Compat {
   public static function reset() {
     self::$tables = array();
     self::$zmuCause = null;
+    self::$apiEnabledPerUser = null;
   }
 
   // ------------------------------------------------------------ database
@@ -121,6 +122,25 @@ final class Compat {
   }
 
   // ------------------------------------------------------- authentication
+
+  /** @var bool|null whether Users.APIEnabled is a per-user switch here, once probed */
+  private static $apiEnabledPerUser = null;
+
+  /**
+   * Whether Users.APIEnabled turns the API off for one user.
+   *
+   * master (d248166000, 2026-11-10): no longer consulted; the user editor lost
+   * the switch (pages that use the API broke silently for such a user), and
+   * the column stays only so no migration is needed. 1.38: the editor sets it
+   * and CakePHP's API refuses such a user with 401. Probed by the switch
+   * itself: whether the user editor still offers it.
+   */
+  public static function apiEnabledIsPerUser() {
+    if (self::$apiEnabledPerUser !== null) return self::$apiEnabledPerUser;
+    $view = @file_get_contents(__DIR__.'/../../skins/classic/views/user.php');
+    return self::$apiEnabledPerUser = ($view === false or strpos($view, 'APIEnabled') !== false);
+  }
+
 
   /**
    * Load includes/auth.php for its functions, without authenticating anything.

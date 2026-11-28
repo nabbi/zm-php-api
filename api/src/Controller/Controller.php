@@ -95,13 +95,16 @@ abstract class Controller {
 
   /**
    * The ids of the records a request associates with $model, sent either as
-   * Model[$idsField] (comma separated or a list) or as $assoc data ($assoc[$assoc][]
-   * or $assoc[]); null if neither.
+   * Model[$idsField] or a bare $idsField (comma separated or a list, in a form or
+   * a JSON body; master 92a183c7be, 651e107f41) or as $assoc data ($assoc[$assoc][]
+   * or $assoc[]); null if none.
    */
   protected function requestAssociatedIds($model, $idsField, $assoc) {
     $data = $this->request->data;
     if (isset($data[$model][$idsField])) {
       $ids = $data[$model][$idsField];
+    } else if (isset($data[$idsField]) and !isset($data[$assoc])) {
+      $ids = $data[$idsField];
     } else if (isset($data[$assoc])) {
       $ids = (isset($data[$assoc][$assoc]) and is_array($data[$assoc][$assoc])) ? $data[$assoc][$assoc] : $data[$assoc];
     } else {
@@ -111,6 +114,29 @@ abstract class Controller {
     return array_map(function ($id) {
       return intval(is_array($id) ? (isset($id['Id']) ? $id['Id'] : 0) : $id);
     }, $ids);
+  }
+
+  // ------------------------------------------------------------------ answers
+
+  /** What an add answers on success (master 3272620019 and the commits like it). */
+  protected function savedAnswer($id) {
+    return array('message' => 'Saved', 'id' => is_numeric($id) ? (int)$id : $id);
+  }
+
+  /** A failed add or edit: 400, {"message": {field: [errors]} or "Error", "id": null}. */
+  protected function saveFailed(array $errors, array $extra = array('id' => null)) {
+    return Response::data(array_merge(array('message' => count($errors) ? $errors : 'Error'), $extra),
+      $this->request->format, 400);
+  }
+
+  /** What a delete answers on success (master 8924411e68). */
+  protected function deletedAnswer() {
+    return array('message' => 'Deleted');
+  }
+
+  /** @throws \ZM\Api\Http\BadRequestException unless the request is a POST, as an add answers */
+  protected function requirePost() {
+    if (!$this->request->is('POST')) throw new \ZM\Api\Http\BadRequestException('Invalid method. Should be post');
   }
 
   /** @throws \ZM\Api\Http\MethodNotAllowedException unless the request uses one of $methods */

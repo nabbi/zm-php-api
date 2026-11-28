@@ -80,8 +80,14 @@ $a = answered(api('GET', 'monitors.json'));
 check('no credentials: 401', array($a[0], $a[1]['data']['name']), array(401, 'Not Authenticated'));
 $a = answered(api('GET', 'monitors.json', 'ghost'));
 check('a token for an unknown user: 401', $a[0], 401);
+// master (d248166000) dropped the per-user API switch from the user editor and
+// stopped consulting Users.APIEnabled; 1.38 still has the switch and enforces it.
 $a = answered(api('GET', 'monitors.json', 'noapi'));
-check('APIEnabled=0: 401', $a[0], 401);
+if (\ZM\Api\Compat::apiEnabledIsPerUser()) {
+  check('APIEnabled=0 (1.38, the editor still sets it): 401', $a[0], 401);
+} else {
+  check('APIEnabled=0 (master, no longer consulted): 200', $a[0], 200);
+}
 
 echo "edit\n";
 $a = answered(api('PUT', 'monitors/1.json', 'viewer', array('Monitor' => array('Name' => 'porch'))));

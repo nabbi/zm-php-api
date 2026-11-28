@@ -106,6 +106,12 @@ class FakeDb {
   public function prepare($sql, $options = array()) { $this->emulated[] = $this->emulate; return new FakeStatement($this, $sql); }
   public function query($sql) { $s = $this->prepare($sql); $s->execute(); return $s; }
   public function lastInsertId() { return (string)$this->insertId; }
+  // Transactions are recorded in $queries as BEGIN, COMMIT and ROLLBACK.
+  private $inTx = false;
+  public function inTransaction() { return $this->inTx; }
+  public function beginTransaction() { $this->inTx = true; $this->queries[] = array('BEGIN', array()); return true; }
+  public function commit() { $this->inTx = false; $this->queries[] = array('COMMIT', array()); return true; }
+  public function rollBack() { $this->inTx = false; $this->queries[] = array('ROLLBACK', array()); return true; }
 }
 
 class FakeStatement {

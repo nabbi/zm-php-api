@@ -100,6 +100,25 @@ class Db {
     return self::run($sql, $params)->rowCount();
   }
 
+  /**
+   * Run $fn in a transaction: committed when it returns, rolled back when it
+   * throws or returns false. Inside an open transaction it just runs.
+   * @return mixed what $fn returned
+   */
+  public static function transaction(callable $fn) {
+    $db = self::connection();
+    if ($db->inTransaction()) return $fn();
+    $db->beginTransaction();
+    try {
+      $result = $fn();
+    } catch (\Throwable $e) {
+      $db->rollBack();
+      throw $e;
+    }
+    if ($result === false) $db->rollBack(); else $db->commit();
+    return $result;
+  }
+
   public static function lastInsertId() {
     return self::connection()->lastInsertId();
   }

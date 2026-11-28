@@ -256,7 +256,8 @@ class Auth {
       if ($cacheable) TokenCache::store($token, $user);
     }
 
-    if ($user and $user->APIEnabled() != 1) {
+    // 1.38: a per-user switch; master no longer consults it (d248166000).
+    if ($user and Compat::apiEnabledIsPerUser() and $user->APIEnabled() != 1) {
       \ZM\Error('API disabled for: '.$user->Username());
       throw new UnauthorizedException('API disabled for: '.$user->Username());
     }

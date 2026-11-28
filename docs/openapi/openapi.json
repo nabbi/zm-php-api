@@ -15456,6 +15456,122 @@
         }
       }
     },
+    "/tags/assign.json": {
+      "post": {
+        "operationId": "tags.assign",
+        "tags": [
+          "Tags"
+        ],
+        "summary": "Add a tag to events",
+        "description": "Adds tag TagId to each event in EventIds, as the web UI's addtag does: a tag the event already has is no error, and the tag's LastAssignedDate is set (master 6b9f89c1fc). Every event must exist and be editable by the user, on a monitor the user may view; otherwise nothing is written.\n\nNeeds: Events View, Events Edit.",
+        "x-zm-action": "Tags::assign",
+        "x-zm-permissions": [
+          "Events View",
+          "Events Edit"
+        ],
+        "requestBody": {
+          "description": "`TagId` and `EventIds` (a list, or comma separated), as `Tag[Field]` or bare fields, or a JSON object.",
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "TagId": {
+                    "type": "integer"
+                  },
+                  "EventIds": {
+                    "oneOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "integer"
+                        }
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "TagId": {
+                    "type": "integer"
+                  },
+                  "EventIds": {
+                    "oneOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "integer"
+                        }
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Saved"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `TagId is required`; `EventIds is required`; `EventIds must be event ids`; not a POST: `Invalid method. Should be post`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in, or not allowed: `Insufficient Privileges`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: `Invalid event`; `Invalid tag`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/tags/associations.json": {
       "get": {
         "operationId": "tags.associations",
@@ -15628,6 +15744,122 @@
           },
           "401": {
             "description": "Not logged in, or not allowed: `API disabled for: <username>`; `Insufficient Privileges`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tags/unassign.json": {
+      "post": {
+        "operationId": "tags.unassign",
+        "tags": [
+          "Tags"
+        ],
+        "summary": "Remove a tag from events",
+        "description": "Removes tag TagId from each event in EventIds (master 6b9f89c1fc); the tag itself is kept. Every event must exist and be editable by the user, on a monitor the user may view; otherwise nothing is written.\n\nNeeds: Events View, Events Edit.",
+        "x-zm-action": "Tags::unassign",
+        "x-zm-permissions": [
+          "Events View",
+          "Events Edit"
+        ],
+        "requestBody": {
+          "description": "`TagId` and `EventIds` (a list, or comma separated), as `Tag[Field]` or bare fields, or a JSON object.",
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "TagId": {
+                    "type": "integer"
+                  },
+                  "EventIds": {
+                    "oneOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "integer"
+                        }
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "TagId": {
+                    "type": "integer"
+                  },
+                  "EventIds": {
+                    "oneOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "integer"
+                        }
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "const": "Deleted"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `TagId is required`; `EventIds is required`; `EventIds must be event ids`; not a POST: `Invalid method. Should be post`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in, or not allowed: `Insufficient Privileges`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: `Invalid event`",
             "content": {
               "application/json": {
                 "schema": {

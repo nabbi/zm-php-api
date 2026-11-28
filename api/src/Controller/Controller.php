@@ -272,6 +272,19 @@ abstract class Controller {
   }
 
   /**
+   * @throws NotFoundException|UnauthorizedException unless every event exists and
+   * may be edited, which includes viewing its monitor (master 6b9f89c1fc)
+   */
+  protected function requireEventsEdit(array $eventIds) {
+    require_once __DIR__.'/../../../includes/Event.php';
+    foreach (array_unique($eventIds) as $eventId) {
+      $event = new \ZM\Event($eventId);
+      if (!$event->Id()) throw new NotFoundException('Invalid event');
+      if (!$event->canEdit()) throw new UnauthorizedException('Insufficient Privileges');
+    }
+  }
+
+  /**
    * Before replacing a record's event links ($joinTable rows whose $foreignKey is
    * $id) with $newIds: the user must view every event linked and every event
    * unlinked, so an edit can't drop links to events on monitors the user can't

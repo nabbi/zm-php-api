@@ -1,6 +1,8 @@
 <?php
 namespace ZM\Api\Controller;
 
+use ZM\Api\Db\Db;
+use ZM\Api\Http\BadRequestException;
 use ZM\Api\Http\InternalErrorException;
 use ZM\Api\Http\NotFoundException;
 use ZM\Api\Model\Tag;
@@ -14,6 +16,10 @@ use ZM\Api\Model\Tag;
  * view. Events are tagged with Tag[EventIds]=1,2 or Event[]=1&Event[]=2.
  * Each tag the index lists carries Events, the number of its events on monitors
  * the user may view (master a66cf0bfeb); the list of tags itself is not limited.
+ *
+ * tags/assign and tags/unassign (POST TagId, EventIds) add one tag to, or remove
+ * it from, many events (master 6b9f89c1fc): Events=Edit and edit rights on every
+ * event, so on its monitor too.
  */
 class TagsController extends Controller {
   /** @var Tag */
@@ -133,6 +139,69 @@ class TagsController extends Controller {
     $this->requirePermission('Events', 'Edit');
     if (!$this->model->delete($id)) throw new InternalErrorException('The tag could not be deleted.');
     return $this->deletedAnswer();
+  }
+
+  /**
+   * Adds tag TagId to each event in EventIds (Tag[...] or bare; a list or comma
+   * separated), as web/ajax/event.php addtag does: INSERT IGNORE, so a tag the
+   * event has is no error, and the tag's LastAssignedDate. {"message": "Saved"}
+   */
+  public function assign() {
+    list($tagId, $eventIds) = $this->tagEventRequest();
+    if (!$this->model->exists($tagId)) throw new NotFoundException('Invalid tag');
+    global $user;
+    $assignedBy = $user ? (int)$user->Id() : null;
+    Db::transaction(function () use ($tagId, $eventIds, $assignedBy) {
+      foreach ($eventIds as $eventId) {
+        Db::execute('INSERT IGNORE INTO `Events_Tags` (`TagId`, `EventId`, `AssignedBy`) VALUES (?, ?, ?)',
+          array($tagId, $eventId, $assignedBy));
+      }
+      Db::execute('UPDATE `Tags` SET `LastAssignedDate` = NOW() WHERE `Id` = ?', array($tagId));
+    });
+    return array('message' => 'Saved');
+  }
+
+  /**
+   * Removes tag TagId from each event in EventIds, as web/ajax/event.php
+   * removetag does, but keeps the tag when no event has it any more, as master's
+   * API does. {"message": "Deleted"}
+   */
+  public function unassign() {
+    list($tagId, $eventIds) = $this->tagEventRequest();
+    Db::transaction(function () use ($tagId, $eventIds) {
+      foreach ($eventIds as $eventId) {
+        Db::execute('DELETE FROM `Events_Tags` WHERE `TagId` = ? AND `EventId` = ?', array($tagId, $eventId));
+      }
+    });
+    return array('message' => 'Deleted');
+  }
+
+  /**
+   * The tag id and the distinct event ids of an assign or unassign, once the
+   * request is a POST by a user with Events=Edit who may edit every event.
+   * @throws BadRequestException|UnauthorizedException|NotFoundException
+   */
+  private function tagEventRequest() {
+    $this->requirePost();
+    $this->requirePermission('Events', 'Edit');
+    $tagId = $this->requestField('Tag', 'TagId');
+    if (!is_scalar($tagId) or !ctype_digit((string)$tagId) or (int)$tagId <= 0) {
+      throw new BadRequestException('TagId is required');
+    }
+    $eventIds = $this->requestField('Tag', 'EventIds');
+    if (is_string($eventIds)) $eventIds = explode(',', $eventIds);
+    if (is_int($eventIds)) $eventIds = array($eventIds);
+    if (!is_array($eventIds) or !count($eventIds)) throw new BadRequestException('EventIds is required');
+    $ids = array();
+    foreach ($eventIds as $eventId) {
+      if (!is_scalar($eventId) or !ctype_digit(trim((string)$eventId)) or (int)$eventId <= 0) {
+        throw new BadRequestException('EventIds must be event ids');
+      }
+      $ids[] = (int)$eventId;
+    }
+    $ids = array_values(array_unique($ids));
+    $this->requireEventsEdit($ids);
+    return array((int)$tagId, $ids);
   }
 
   private function requireExists($id) {

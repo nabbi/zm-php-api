@@ -158,13 +158,28 @@ abstract class Controller {
    * @throws UnauthorizedException unless the user, or their role, has it
    */
   protected function requirePermission($area, $level = 'View', $message = 'Insufficient Privileges') {
+    if (!$this->hasPermission($area, $level)) throw new UnauthorizedException($message);
+  }
+
+  /** Whether the user, or their role, has $area at $level (see requirePermission()). */
+  protected function hasPermission($area, $level = 'View') {
     global $user;
-    if (!$user) return; // authentication is off: everyone may do everything
-    $ok = false;
+    if (!$user) return true; // authentication is off: everyone may do everything
     foreach (self::permissionLevels($user, $area) as $have) {
-      if (($level == 'View') ? ($have and $have != 'None') : ($have == 'Edit' || $have == 'Create')) $ok = true;
+      if (($level == 'View') ? ($have and $have != 'None') : ($have == 'Edit' || $have == 'Create')) return true;
     }
-    if (!$ok) throw new UnauthorizedException($message);
+    return false;
+  }
+
+  /**
+   * A Storage row with its Url's userinfo (an s3fs area's access key and
+   * secret) removed, unless the user may edit System (master 0d9c9aed55).
+   */
+  protected function storageWithoutSecrets($row) {
+    if (!is_array($row) or empty($row['Url']) or $this->hasPermission('System', 'Edit')) return $row;
+    require_once __DIR__.'/../../../includes/log_redact.php';
+    $row['Url'] = \ZM\removeUserinfo($row['Url']);
+    return $row;
   }
 
   /**

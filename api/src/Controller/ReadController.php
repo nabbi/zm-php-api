@@ -70,7 +70,7 @@ abstract class ReadController extends Controller {
   public function index() {
     $options = array('recursive' => static::INDEX_RECURSIVE);
     if (static::FILTERABLE) {
-      $options['conditions'] = \ZM\Api\Filter::conditions($this->route->named, $this->model);
+      $options['conditions'] = \ZM\Api\Filter::conditions($this->route->named, $this->model, $this->filterOptions());
     }
     if (static::INDEX_ORDER !== null) $options['order'] = static::INDEX_ORDER;
     return array(static::PLURAL => $this->indexRows($this->model->find('all', $options)));
@@ -96,6 +96,11 @@ abstract class ReadController extends Controller {
   /** view's row, before it is answered. */
   protected function viewRow(array $row) {
     return $row;
+  }
+
+  /** Filter::conditions()'s options for index's filters. */
+  protected function filterOptions() {
+    return array();
   }
 
   // ----------------------------------------------------------------- helpers

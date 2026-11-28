@@ -33,6 +33,8 @@ use ZM\Api\Http\BadRequestException;
  *     'joined', the column of the one joined model that has it (Status,
  *     CaptureFPS from Monitor_Status); two joined models having it is a 400
  *   - names in 'bare' (GroupId, ...) are left as given for the caller to handle
+ *   - columns in 'hidden' (Url of a storage area, for a user who may not see
+ *     it) are not filter fields: a 400, as for a column the model doesn't have
  * Anything else is a 400 naming the field, never SQL that MySQL refuses.
  */
 class Filter {
@@ -43,13 +45,15 @@ class Filter {
    * @param Db\Model $model the queried model
    * @param array $options 'joined' => true when the query joins the model's
    *   belongsTo/hasOne models (recursive >= 0) and filters may name their
-   *   columns; 'bare' => names that are not columns, left as given
+   *   columns; 'bare' => names that are not columns, left as given;
+   *   'hidden' => the queried model's columns that are no filter fields
    * @return array conditions for Model::find()
    * @throws BadRequestException on an unknown or ambiguous field, or an unknown operator
    */
   public static function conditions(array $named, Db\Model $model, array $options = array()) {
     $bare = isset($options['bare']) ? $options['bare'] : array();
     $joined = !empty($options['joined']);
+    $hidden = isset($options['hidden']) ? $options['hidden'] : array();
     $conditions = array();
     foreach ($named as $attribute => $value) {
       $lhs = trim($attribute);
@@ -61,7 +65,7 @@ class Filter {
       if ($operator !== '' and !in_array($operator, Db\Conditions::OPERATORS, true)) {
         throw new BadRequestException('Invalid operator: '.$operator);
       }
-      $field = self::column($m['field'], $model, $joined, $bare);
+      $field = self::column($m['field'], $model, $joined, $bare, $hidden);
       if ($operator == 'LIKE' and !is_array($value) and strpos($value, '%') === false) {
         $value = '%'.$value.'%';
       } else if ($operator == 'IN' and !is_array($value)) {
@@ -78,7 +82,7 @@ class Filter {
   }
 
   /** Alias.Column for a filter field (see the class comment), or a name from $bare. */
-  private static function column($field, Db\Model $model, $joined, array $bare) {
+  private static function column($field, Db\Model $model, $joined, array $bare, array $hidden) {
     if (in_array($field, $bare, true)) return $field;
     $dot = strrpos($field, '.');
     $alias = ($dot === false) ? null : substr($field, 0, $dot);
@@ -90,6 +94,7 @@ class Filter {
       if ($alias !== null and strcasecmp($a, $alias)) continue;
       if (!is_object($m)) $m = new $m();
       foreach ($m->columns() as $c) {
+        if ($a === $model::ALIAS and in_array($c, $hidden, true)) continue;
         if (!strcasecmp($c, $name)) {
           $found[] = "$a.$c";
           break;

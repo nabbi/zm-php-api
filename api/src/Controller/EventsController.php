@@ -131,6 +131,7 @@ class EventsController extends Controller {
     unset($event['Tag']);
     $event['Group'] = $this->monitorGroups($event['Event']['MonitorId']);
     $event['Tag'] = $tags;
+    if (isset($event['Storage'])) $event['Storage'] = $this->storageWithoutSecrets($event['Storage']);
 
     $e = &$event['Event'];
     $near = $this->neighbors($id, $monitors, $e['MonitorId']);

@@ -72,6 +72,7 @@ Each answers where CakePHP failed; no client depends on the failure.
 | `true`/`false` for a number column | 400 `must be a number` for `false` | stored as 1 / 0, as this API stored them before |
 | A monitor Name or a notification Interval ending in a newline (`"cam\n"`, `"5\n"`) | saved: the rules' `$` matches before a final newline (master 7ed5e0be24, 79f9f593b8) | 400 with the field error |
 | A monitor or zone edit that fails validation (`PUT monitors/<id>`, `PUT zones/<id>`) | 400 `{"message": "Error Array\n(\n    [Name] => ..."}`, a `print_r()` of the errors | 400 `{"message": "Error", "errors": {"Name": ["..."]}}`: the same status and leading word, the errors as data |
+| `events/archive/<id>`, `events/archiveBulk` with `archived=1`, by a user with Events View | archived: archiving needs only view rights (master 8e60f1f3a8) | refused (401; in `refused` for the bulk form): both ways need edit rights on the event, as the web UI's archive action |
 
 The contract suite keeps a record of each CakePHP bug this API fixes; each
 matches its fix.

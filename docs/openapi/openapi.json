@@ -3006,6 +3006,125 @@
         }
       }
     },
+    "/events/archiveBulk.json": {
+      "post": {
+        "operationId": "events.archiveBulk",
+        "tags": [
+          "Events"
+        ],
+        "summary": "Archive or unarchive many events",
+        "description": "Sets Archived to `archived` on each listed event, so a mixed selection ends up all one way (master 8e60f1f3a8). An id that is not a whole number, an event that does not exist, one the user may not edit (Events Edit and its monitor), or one whose write failed is listed in refused; the others are still done. Both ways need edit rights on each event, as events/archive here; master lets a viewer archive.\n\nNeeds: Events View.",
+        "x-zm-action": "Events::archiveBulk",
+        "x-zm-permissions": [
+          "Events View"
+        ],
+        "requestBody": {
+          "description": "`ids` (or `Event[ids]`), a list of event ids, and `archived`, 1 to archive or 0 to unarchive; form fields or a JSON object.",
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    }
+                  },
+                  "archived": {
+                    "enum": [
+                      0,
+                      1,
+                      "0",
+                      "1"
+                    ]
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    }
+                  },
+                  "archived": {
+                    "enum": [
+                      0,
+                      1,
+                      "0",
+                      "1"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "changed": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer"
+                      }
+                    },
+                    "refused": {
+                      "type": "array",
+                      "description": "The refused ids, as sent when they are not whole numbers"
+                    }
+                  },
+                  "required": [
+                    "changed",
+                    "refused"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `ids must be an array`; `archived must be 0 or 1`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in, or not allowed: `Insufficient Privileges`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Not a POST: `Method Not Allowed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/events/consoleEvents/{interval}.json": {
       "get": {
         "operationId": "events.consoleEvents",

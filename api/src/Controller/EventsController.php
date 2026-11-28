@@ -20,8 +20,8 @@ use ZM\Api\Paginator;
 
 /**
  * /events: recorded events. Needs Events=View, and an event is visible only to
- * users who may view its monitor; changes need Events=Edit and edit rights on the
- * monitor (archiving needs only view rights, see archive()).
+ * users who may view its monitor; changes, archiving too (archive(),
+ * archiveBulk()), need Events=Edit and edit rights on the event.
  */
 class EventsController extends Controller {
   /** Query parameters that are never event filters (besides paging): credentials, a cache-buster. */
@@ -234,6 +234,57 @@ class EventsController extends Controller {
       throw new InternalErrorException('Failed to update the event');
     }
     return array('archived' => $archived);
+  }
+
+  /**
+   * events/archiveBulk (POST ids[] or Event[ids][], archived 0 or 1): sets
+   * Archived on each listed event, so a mixed selection ends up all one way
+   * (master 8e60f1f3a8). {"changed": [ids], "refused": [ids]}: an id that is not
+   * a whole number, an event that does not exist, one the user may not edit, or
+   * whose write failed is refused, and the others are still done.
+   * Both ways need edit rights on each event, as archive() here; master lets a
+   * viewer archive.
+   */
+  public function archiveBulk() {
+    $this->allowMethod('POST');
+    $data = $this->request->data;
+    if (isset($data['ids'])) {
+      $ids = $data['ids'];
+    } else if (isset($data['Event']) and is_array($data['Event']) and isset($data['Event']['ids'])) {
+      $ids = $data['Event']['ids'];
+    } else {
+      $ids = null;
+    }
+    if (!is_array($ids)) throw new BadRequestException('ids must be an array');
+    $value = isset($data['archived']) ? $data['archived'] : null;
+    if (!in_array($value, array('0', '1', 0, 1), true)) throw new BadRequestException('archived must be 0 or 1');
+    $value = (int)$value;
+
+    $changed = array();
+    $refused = array();
+    $seen = array();
+    foreach ($ids as $id) {
+      if (!is_int($id) and !(is_string($id) and ctype_digit($id))) {
+        $refused[] = $id;
+        continue;
+      }
+      $id = (int)$id;
+      if (isset($seen[$id])) continue;
+      $seen[$id] = true;
+      $event = $id > 0 ? new \ZM\Event($id) : null;
+      if (!$event or !$event->Id() or !$event->canEdit()) {
+        $refused[] = $id;
+        continue;
+      }
+      // No row changed and none holds the value: the event is gone (as archive()).
+      if (!Db::execute('UPDATE `Events` SET `Archived` = ? WHERE `Id` = ?', array($value, $id))
+          and Db::value('SELECT `Archived` FROM `Events` WHERE `Id` = ?', array($id)) != $value) {
+        $refused[] = $id;
+        continue;
+      }
+      $changed[] = $id;
+    }
+    return array('changed' => $changed, 'refused' => $refused);
   }
 
   /**

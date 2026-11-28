@@ -8,6 +8,7 @@
 //   - a list inside a filter's list (?Name[a][]=x): 400 "... nested array"
 //   - IN:(1,2) is IN:1,2; IN with no value left (IN:, IN:()) is a 400
 //   - IS / IS NOT with anything but NULL, TRUE, FALSE, UNKNOWN: 400
+//   - a list with = is IN, with <> or != NOT IN, of any length (master 7b832e366)
 //   - a list in sort or direction of a paged index (events, logs, users), named
 //     or in the query string: 400 "<key> must be a single value"
 //   - encoder_templates?Encoder[][]=x: 400 "Encoder must be a name or a list of names"
@@ -64,6 +65,29 @@ check('IN:(): 400', errorOf('GET', 'events/index/Id%20IN:().json'), array(400, '
 check('IS:x: 400', errorOf('GET', 'events/index/Name%20IS:x.json'), array(400, 'Invalid value for IS: x'));
 check('IS NOT:1: 400', errorOf('GET', 'events/index/Name%20IS%20NOT:1.json'), array(400, 'Invalid value for IS NOT: 1'));
 check('IS NOT:NULL: 200', answered(api('GET', 'events/index/EndDateTime%20IS%20NOT:NULL.json', 'admin'))[0], 200);
+
+echo "a list with = or <> (master 7b832e366, #8478)\n";
+/** The WHERE of the statement that read the events. */
+function eventWhere($uri) {
+  global $db;
+  $db->queries = array();
+  $status = answered(api('GET', $uri, 'admin'))[0];
+  foreach ($db->queries as $q) {
+    if (strpos($q[0], 'FROM `Events` AS `Event`') !== false and strpos($q[0], 'COUNT') === false) {
+      return array($status, preg_match('/WHERE (.*?)(?: ORDER| LIMIT|$)/s', $q[0], $m) ? $m[1] : $q[0]);
+    }
+  }
+  return array($status, null);
+}
+foreach (array('=' => 'IN', '<>' => 'NOT IN', '!=' => 'NOT IN') as $op => $sql) {
+  $key = 'Id'.rawurlencode(" $op").'[]';
+  list($status, $where) = eventWhere("events/index/$key:1.json");
+  check("Id $op with one value in a list: $sql (?)", array($status, strpos((string)$where, "`Event`.`Id` $sql (?)") !== false),
+    array(200, true));
+  list($status, $where) = eventWhere("events/index/$key:1/$key:2.json");
+  check("Id $op with two values in a list: $sql (?, ?)", array($status, strpos((string)$where, "`Event`.`Id` $sql (?, ?)") !== false),
+    array(200, true));
+}
 
 echo "sort and direction\n";
 check('events?limit=5&sort[]=Id: 400', errorOf('GET', 'events.json?limit=5&sort[]=Id'), array(400, 'sort must be a single value'));

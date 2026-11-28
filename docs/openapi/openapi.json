@@ -2479,7 +2479,7 @@
           "Events"
         ],
         "summary": "List events",
-        "description": "The events the user may view: {\"events\": [...], \"pagination\": {...}}.\n\nFilters are named arguments (events/index/MonitorId:3/StartDateTime >=:...), or, without any, query parameters (events?MonitorId=3). Besides the columns: - DateTime <op>:<time> matches events running at that time: with >=/>, events\n    that had not ended by then; with </<=, events that had started by then.\n\n- GroupId:<id>, the events of a group's monitors (each event then lists Group). - TagId:<ids>, Tag:<name> or Tags:<name>, the events carrying those tags. - StartTime/EndTime are the old names of StartDateTime/EndDateTime.\n\nPaged with ?limit=&page= (20 a page by default, at most 100); without either, all matching events. ?sort=&direction= order the list.\n\nNeeds: Events View.",
+        "description": "The events the user may view: {\"events\": [...], \"pagination\": {...}}.\n\nFilters are named arguments (events/index/MonitorId:3/StartDateTime >=:...), or, without any, query parameters (events?MonitorId=3). Besides the columns: - DateTime <op>:<time> matches events running at that time: with >=/>, events\n    that had not ended by then; with </<=, events that had started by then.\n\n- GroupId[ <operator>]:<id>, the events of a group's monitors (each event then lists Group; master 0c6521b1b7). - TagId:<ids>, Tag:<name> or Tags:<name>, the events carrying those tags. - StartTime/EndTime are the old names of StartDateTime/EndDateTime.\n\nPaged with ?limit=&page= (20 a page by default, at most 100), each a positive integer (else a 400); without either, all matching events. ?sort=&direction= order the list, by Event.Id ascending without a sort (master ab5f1bca2d).\n\nNeeds: Events View.",
         "parameters": [
           {
             "name": "page",
@@ -2648,7 +2648,7 @@
             }
           },
           "400": {
-            "description": "Bad request: `Invalid operator: <value>`; `Unknown filter field: <value>`",
+            "description": "Bad request: `Invalid operator: <value>`; `Invalid value for <field>: nested array`; `Invalid value for IN: <value>`; `Invalid value for IS: <value>`; `Unknown filter field: <value>`; `direction must be a single value`; `limit must be a positive integer`; `page must be a positive integer`; `sort must be a single value`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2812,7 +2812,7 @@
           "Events"
         ],
         "summary": "Archive or unarchive an event",
-        "description": "Toggle Archived: {\"archived\": 1 or 0}. Both ways need edit rights on the event: archiving changes the row and keeps the event from being purged, which a viewer must not decide (as the web UI's archive action, and ZoneMinder's fix for the same check in CakePHP).\n\nNeeds: Events View.",
+        "description": "Toggle Archived: {\"archived\": 1 or 0}, a 500 if the write failed. Both ways need edit rights on the event: archiving changes the row and keeps the event from being purged, which a viewer must not decide (as the web UI's archive action, and ZoneMinder's fix for the same check in CakePHP).\n\nNeeds: Events View.",
         "parameters": [
           {
             "name": "id",
@@ -2866,6 +2866,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "The write failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       },
@@ -2875,7 +2885,7 @@
           "Events"
         ],
         "summary": "Archive or unarchive an event",
-        "description": "Toggle Archived: {\"archived\": 1 or 0}. Both ways need edit rights on the event: archiving changes the row and keeps the event from being purged, which a viewer must not decide (as the web UI's archive action, and ZoneMinder's fix for the same check in CakePHP).\n\nNeeds: Events View.",
+        "description": "Toggle Archived: {\"archived\": 1 or 0}, a 500 if the write failed. Both ways need edit rights on the event: archiving changes the row and keeps the event from being purged, which a viewer must not decide (as the web UI's archive action, and ZoneMinder's fix for the same check in CakePHP).\n\nNeeds: Events View.",
         "parameters": [
           {
             "name": "id",
@@ -2906,6 +2916,16 @@
                   "required": [
                     "archived"
                   ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The write failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -3045,7 +3065,7 @@
           "Events"
         ],
         "summary": "Delete an event",
-        "description": "Deletes the event with its frames and files, as the console does.\n\nNeeds: Events View, Events Edit.",
+        "description": "Deletes the event with its frames and files, as the console does; an archived event is a 400 (master 35b7d67921).\n\nNeeds: Events View, Events Edit.",
         "parameters": [
           {
             "name": "id",
@@ -3077,6 +3097,16 @@
                   "required": [
                     "message"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `The event is archived and cannot be deleted. Unarchive it first.`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -3121,7 +3151,7 @@
           "Events"
         ],
         "summary": "List events",
-        "description": "The events the user may view: {\"events\": [...], \"pagination\": {...}}.\n\nFilters are named arguments (events/index/MonitorId:3/StartDateTime >=:...), or, without any, query parameters (events?MonitorId=3). Besides the columns: - DateTime <op>:<time> matches events running at that time: with >=/>, events\n    that had not ended by then; with </<=, events that had started by then.\n\n- GroupId:<id>, the events of a group's monitors (each event then lists Group). - TagId:<ids>, Tag:<name> or Tags:<name>, the events carrying those tags. - StartTime/EndTime are the old names of StartDateTime/EndDateTime.\n\nPaged with ?limit=&page= (20 a page by default, at most 100); without either, all matching events. ?sort=&direction= order the list.\n\nNeeds: Events View.",
+        "description": "The events the user may view: {\"events\": [...], \"pagination\": {...}}.\n\nFilters are named arguments (events/index/MonitorId:3/StartDateTime >=:...), or, without any, query parameters (events?MonitorId=3). Besides the columns: - DateTime <op>:<time> matches events running at that time: with >=/>, events\n    that had not ended by then; with </<=, events that had started by then.\n\n- GroupId[ <operator>]:<id>, the events of a group's monitors (each event then lists Group; master 0c6521b1b7). - TagId:<ids>, Tag:<name> or Tags:<name>, the events carrying those tags. - StartTime/EndTime are the old names of StartDateTime/EndDateTime.\n\nPaged with ?limit=&page= (20 a page by default, at most 100), each a positive integer (else a 400); without either, all matching events. ?sort=&direction= order the list, by Event.Id ascending without a sort (master ab5f1bca2d).\n\nNeeds: Events View.",
         "parameters": [
           {
             "name": "filters",
@@ -3299,7 +3329,7 @@
             }
           },
           "400": {
-            "description": "Bad request: `Invalid operator: <value>`; `Unknown filter field: <value>`",
+            "description": "Bad request: `Invalid operator: <value>`; `Invalid value for <field>: nested array`; `Invalid value for IN: <value>`; `Invalid value for IS: <value>`; `Unknown filter field: <value>`; `direction must be a single value`; `limit must be a positive integer`; `page must be a positive integer`; `sort must be a single value`",
             "content": {
               "application/json": {
                 "schema": {
@@ -3790,7 +3820,7 @@
           "Events"
         ],
         "summary": "Delete an event",
-        "description": "Deletes the event with its frames and files, as the console does.\n\nNeeds: Events View, Events Edit.",
+        "description": "Deletes the event with its frames and files, as the console does; an archived event is a 400 (master 35b7d67921).\n\nNeeds: Events View, Events Edit.",
         "parameters": [
           {
             "name": "id",
@@ -3822,6 +3852,16 @@
                   "required": [
                     "message"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `The event is archived and cannot be deleted. Unarchive it first.`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -19010,10 +19050,7 @@
             "type": "integer"
           },
           "fileSize": {
-            "type": [
-              "boolean",
-              "integer"
-            ]
+            "type": "integer"
           },
           "FileSystemPath": {
             "type": "string"

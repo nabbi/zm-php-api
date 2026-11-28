@@ -66,8 +66,8 @@ foreach (array('read.json', 'crud.json', 'read/index.json', 'controller.json') a
 }
 no500('PUT servers/1.json with data=x', status('PUT', 'servers/1.json', 'admin', array('data' => 'x')));
 check('events DateTime IN: 400', status('GET', 'events/index/DateTime%20IN:1,2.json'), 400);
-check('events GroupId >: 400', status('GET', 'events/index/GroupId%20>:1.json'), 400);
-check('events ?GroupId[]=1: 400', status('GET', 'events.json?GroupId[]=1'), 400);
+check('events GroupId >: a filter through the join (200, master 0c6521b1b7)', status('GET', 'events/index/GroupId%20>:1.json'), 200);
+check('events ?GroupId[]=1: a filter through the join (200)', status('GET', 'events.json?GroupId[]=1'), 200);
 check('events ?DateTime=...: a filter (200)', status('GET', 'events.json?DateTime=2026-01-01%2010:00:00'), 200);
 check('events ?_=123&stateful=1&auth=x: not filters (200)', status('GET', 'events.json?_=123&stateful=1'), 200);
 check('events ?NoSuchField=1: 400, as CakePHP', status('GET', 'events.json?NoSuchField=1'), 400);

@@ -28,10 +28,10 @@ class EventsController extends Controller {
   const QUERY_NOT_FILTERS = array('auth', 'user', 'pass', 'username', 'password', 'stateful', 'token', '_');
 
   /**
-   * The pagination block of an unpaged index. Its values describe nothing; they
-   * are what clients have always received there, so they stay.
+   * The pagination block of an unpaged index: what clients have always
+   * received there, but nextPage false, as there is none (master 50b900cb57).
    */
-  const UNPAGED = array('prevPage' => false, 'nextPage' => true, 'paramType' => 'named', 'pageCount' => 1,
+  const UNPAGED = array('prevPage' => false, 'nextPage' => false, 'paramType' => 'named', 'pageCount' => 1,
     'options' => array(), 'page' => 1);
 
   /** @var Event */
@@ -55,20 +55,32 @@ class EventsController extends Controller {
    * or, without any, query parameters (events?MonitorId=3). Besides the columns:
    *  - DateTime <op>:<time> matches events running at that time: with >=/>, events
    *    that had not ended by then; with </<=, events that had started by then.
-   *  - GroupId:<id>, the events of a group's monitors (each event then lists Group).
+   *  - GroupId[ <operator>]:<id>, the events of a group's monitors (each event
+   *    then lists Group; master 0c6521b1b7).
    *  - TagId:<ids>, Tag:<name> or Tags:<name>, the events carrying those tags.
    *  - StartTime/EndTime are the old names of StartDateTime/EndDateTime.
    *
-   * Paged with ?limit=&page= (20 a page by default, at most 100); without either,
-   * all matching events. ?sort=&direction= order the list.
+   * Paged with ?limit=&page= (20 a page by default, at most 100), each a positive
+   * integer (else a 400); without either, all matching events. ?sort=&direction=
+   * order the list, by Event.Id ascending without a sort (master ab5f1bca2d).
    */
   public function index() {
+    foreach (array('limit', 'page') as $key) {
+      $value = $this->request->query($key);
+      if ($value !== null and (!is_string($value) or !preg_match('/^[0-9]+$/', $value) or (int)$value <= 0)) {
+        throw new BadRequestException("$key must be a positive integer");
+      }
+    }
     list($conditions, $tagField, $tagValue) = $this->indexConditions();
     $settings = array('paramType' => 'querystring', 'recursive' => -1, 'joins' => array());
-    $groupFilter = isset($conditions['GroupId']);
+    if (!$this->request->query('sort')) $settings['order'] = array('Event.Id' => 'asc');
+    $groupFilter = self::referencesGroup($conditions);
     if ($groupFilter) {
       $settings['joins'][] = array('table' => 'Groups_Monitors', 'type' => 'INNER',
         'conditions' => '`Groups_Monitors`.`MonitorId` = `Event`.`MonitorId`');
+      // An event of a monitor in several matching groups is one event, also
+      // to the page count.
+      $settings['group'] = 'Event.Id';
     }
     if ($tagValue !== null) {
       $settings['joins'][] = array('table' => 'Events_Tags', 'type' => 'INNER', 'conditions' => '`Events_Tags`.`EventId` = `Event`.`Id`');
@@ -87,6 +99,7 @@ class EventsController extends Controller {
       $options = $settings;
       $order = $this->requestOrder();
       if ($order) $options['order'] = $order;
+      unset($options['paramType']);
       $events = $this->model->find('all', $options);
       $paging = self::UNPAGED;
     }
@@ -138,7 +151,7 @@ class EventsController extends Controller {
     list($e['Next'], $e['Prev']) = array($near['Next'], $near['Prev']);
     $object = new \ZM\Event($e);
     $e['fileExists'] = $this->fileExists($object, $e);
-    $e['fileSize'] = @filesize($object->Path().'/'.basename((string)$e['DefaultVideo']));
+    $e['fileSize'] = $this->fileSize($object, $e);
     $e['FileSystemPath'] = $object->Path();
     list($e['NextOfMonitor'], $e['PrevOfMonitor']) = array($near['NextOfMonitor'], $near['PrevOfMonitor']);
     $e['MaxScoreFrameId'] = $near['MaxScoreFrameId'] === null ? null : (int)$near['MaxScoreFrameId'];
@@ -181,13 +194,18 @@ class EventsController extends Controller {
 
   /**
    * Deletes the event with its frames and files, as the console does:
-   * {"message": "Deleted"}, 500 if the event is still there (an archived one, for now).
+   * {"message": "Deleted"}; an archived event is a 400 (master 35b7d67921), 500
+   * if the event is still there.
    */
   public function delete($id = null) {
     $this->requirePermission('Events', 'Edit', 'Insufficient privileges');
     if (!$this->model->exists($id)) throw new NotFoundException('Invalid event');
     $this->allowMethod('POST', 'DELETE');
-    $this->editable($id);
+    $row = $this->editable($id);
+    // ZM\Event::delete() refuses an archived event.
+    if (!empty($row['Archived'])) {
+      throw new BadRequestException('The event is archived and cannot be deleted. Unarchive it first.');
+    }
     $event = \ZM\Event::find_one(array('Id' => $id));
     // 1.38's ZM\Event::delete() answers nothing: whether the row is gone tells.
     if (!$event or $event->delete() === false or $this->model->exists($id)) {
@@ -197,7 +215,8 @@ class EventsController extends Controller {
   }
 
   /**
-   * events/archive/<id> (POST or PUT): toggle Archived: {"archived": 1 or 0}.
+   * events/archive/<id> (POST or PUT): toggle Archived: {"archived": 1 or 0}, a
+   * 500 if the write failed.
    * Both ways need edit rights on the event: archiving changes the row and keeps
    * the event from being purged, which a viewer must not decide (as the web UI's
    * archive action, and ZoneMinder's fix for the same check in CakePHP).
@@ -209,7 +228,11 @@ class EventsController extends Controller {
     $event = new \ZM\Event($row);
     $archived = ($row['Archived'] == 0) ? 1 : 0;
     if (!$event->canEdit()) throw new UnauthorizedException('Insufficient Privileges');
-    Db::execute('UPDATE `Events` SET `Archived` = ? WHERE `Id` = ?', array($archived, $id));
+    // No row changed and none holds the new value: the event is gone (master 06514e8567).
+    if (!Db::execute('UPDATE `Events` SET `Archived` = ? WHERE `Id` = ?', array($archived, $id))
+        and Db::value('SELECT `Archived` FROM `Events` WHERE `Id` = ?', array($id)) != $archived) {
+      throw new InternalErrorException('Failed to update the event');
+    }
     return array('archived' => $archived);
   }
 
@@ -298,13 +321,22 @@ class EventsController extends Controller {
       $params = array_diff_key($params, array_flip(self::QUERY_NOT_FILTERS));
     }
     $conditions = \ZM\Api\Filter::conditions($params, $this->model, $options);
-    // GroupId joins Groups_Monitors only as GroupId:<id>; DateTime is rewritten
-    // below for comparisons. Anything else would reach MySQL as an unknown column.
+    // GroupId, with any filter operator, is Groups_Monitors.GroupId through the
+    // join index() adds; DateTime is rewritten below for comparisons. Anything
+    // else would reach MySQL as an unknown column.
+    $qualified = array();
+    foreach ($conditions as $k => $v) {
+      if (is_string($k) and preg_match('/^GroupId\b/', $k)) {
+        $qualified['Groups_Monitors.'.$k] = $v;
+      } else if (is_int($k) and is_array($v) and is_string(key($v)) and preg_match('/^GroupId\b/', key($v))) {
+        $qualified[] = array('Groups_Monitors.'.key($v) => current($v));
+      } else {
+        $qualified[$k] = $v;
+      }
+    }
+    $conditions = $qualified;
     foreach ($conditions as $k => $v) {
       $key = is_int($k) ? (is_array($v) ? (string)key($v) : '') : $k;
-      if (preg_match('/^GroupId\b/', $key) and ($key !== 'GroupId' or is_int($k))) {
-        throw new BadRequestException('GroupId takes one group id and no operator');
-      }
       if (preg_match('/^DateTime\b(.*)$/', $key, $m)
           and (is_int($k) or !in_array(trim($m[1]), array('', '=', '!=', '<>', '<', '<=', '>', '>='), true))) {
         throw new BadRequestException('DateTime takes one value and a comparison');
@@ -329,6 +361,15 @@ class EventsController extends Controller {
       }
     }
     return array($conditions, $tagField, $tagValue);
+  }
+
+  /** Whether a condition (at any depth) is on Groups_Monitors.GroupId. */
+  private static function referencesGroup(array $conditions) {
+    foreach ($conditions as $k => $v) {
+      if (is_string($k) and preg_match('/^Groups_Monitors\.GroupId(\s|$)/', $k)) return true;
+      if (is_array($v) and self::referencesGroup($v)) return true;
+    }
+    return false;
   }
 
   /** ORDER BY from ?sort=&direction=, when sort names a column or computed field. */
@@ -386,7 +427,8 @@ class EventsController extends Controller {
   }
 
   /**
-   * 1 if the event's video file exists, 0 if it has none, null if it is missing.
+   * 1 if the event's video file exists, 0 if it has none or it is missing
+   * (master 8599c75703).
    * A recording event's video is incomplete.* until it closes and is renamed,
    * so a stale name is looked up again.
    */
@@ -402,7 +444,14 @@ class EventsController extends Controller {
       }
     }
     \ZM\Warning('File does not exist at '.$object->Path().'/'.$e['DefaultVideo']);
-    return null;
+    return 0;
+  }
+
+  /** The size of the event's video file in bytes, 0 if it has none or it is missing (master 8599c75703). */
+  private function fileSize(\ZM\Event $object, array $e) {
+    if (!$e['DefaultVideo']) return 0;
+    $path = $object->Path().'/'.basename((string)$e['DefaultVideo']);
+    return file_exists($path) ? filesize($path) : 0;
   }
 
   /** For an event whose MaxScoreFrameId isn't stored: the frame with its MaxScore. */

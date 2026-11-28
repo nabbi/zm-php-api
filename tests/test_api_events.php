@@ -4,7 +4,8 @@
 //
 // What clients rely on:
 //   - events.json: {"events": [...], "pagination": {...}}. Unpaged, the
-//     pagination block is the fixed one clients have always received; with
+//     pagination block is the fixed one clients have always received (but
+//     nextPage false, master 50b900cb57); with
 //     limit or page, the real one.
 //   - each event carries FileSystemPath and a MaxScoreFrameId
 //   - events on monitors the user may not view are left out (the query is
@@ -42,7 +43,7 @@ $db->table('Events', array('Id' => 'bigint(20) unsigned', 'MonitorId' => 'int(10
     return ($p == array($users['scoped']['Id'])) ? array(array('Id' => 1, 'MonitorId' => 2, 'UserId' => $p[0], 'Permission' => 'None')) : array();
   })
   ->on('/FROM `Groups_Permissions`/', array())
-  ->on('/^UPDATE `Events` SET `Archived` = \?/', array())
+  ->on('/^UPDATE `Events` SET `Archived` = \?/', array(array('x' => 1)))
   ->on('/^SELECT COUNT\(\*\) FROM `Events` WHERE `Id` = \?/', array(array('COUNT(*)' => 1)))
   ->on('/Sessions/', array())
   ->on('/FROM `Monitors`/', array(array('Id' => 1, 'Name' => 'front'), array('Id' => 2, 'Name' => 'hidden')))
@@ -68,7 +69,7 @@ echo "index\n";
 $a = answered(api('GET', 'events.json', 'viewer'));
 check('200, events and pagination', array($a[0], array_keys($a[1]), ids($a)), array(200, array('events', 'pagination'), array(1, 2, 3)));
 check('unpaged: the fixed block', $a[1]['pagination'],
-  array('prevPage' => false, 'nextPage' => true, 'paramType' => 'named', 'pageCount' => 1, 'options' => array(), 'page' => 1));
+  array('prevPage' => false, 'nextPage' => false, 'paramType' => 'named', 'pageCount' => 1, 'options' => array(), 'page' => 1));
 check('FileSystemPath from the storage, scheme and date', $a[1]['events'][0]['Event']['FileSystemPath'],
   '/var/cache/zoneminder/events/1/2026-01-01/1');
 check('MaxScoreFrameId kept when stored, looked up when not', array($a[1]['events'][0]['Event']['MaxScoreFrameId'], $a[1]['events'][1]['Event']['MaxScoreFrameId']),
@@ -92,7 +93,7 @@ $db->queries = array();
 answered(api('GET', 'events/index/MonitorId:1/StartDateTime%20>=:2026-01-01.json', 'viewer'));
 $listed = array_values(array_filter($db->queries, function ($q) { return strpos($q[0], 'FROM `Events` AS `Event`') !== false; }));
 check('named filters become bound conditions', array(strstr($listed[0][0], 'WHERE'), $listed[0][1]),
-  array('WHERE ((`Event`.`MonitorId` = ?) AND (`Event`.`StartDateTime` >= ?))', array('1', '2026-01-01')));
+  array('WHERE ((`Event`.`MonitorId` = ?) AND (`Event`.`StartDateTime` >= ?)) ORDER BY `Event`.`Id` ASC', array('1', '2026-01-01')));
 $db->queries = array();
 answered(api('GET', 'events/index/MonitorId%3A1/StartDateTime%20%3E%3D%3A2026-01-01.json?limit=100&sort=StartDateTime&direction=desc', 'viewer'));
 $listed = array_values(array_filter($db->queries, function ($q) { return strpos($q[0], 'FROM `Events` AS `Event`') !== false; }));

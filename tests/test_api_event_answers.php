@@ -13,8 +13,8 @@
 //     failed save 400 with the errors; a GET is refused: 405 (frames: 400
 //     "Invalid method. Should be post or put"), not answered with the row;
 //     a frame edit with no field 400 "No fields to save"
-//   - delete: {"message": "Deleted"}, 500 when the row is still there
-//     (an archived event, for one)
+//   - delete: {"message": "Deleted"}, 500 when the row is still there; an
+//     archived event 400 (master 35b7d67921)
 //
 // Run: tests/run.sh test_api_event_answers.php
 
@@ -84,8 +84,8 @@ check('edit: Saved', answered(api('PUT', 'events/1.json', 'admin', array('Event'
 $a = answered(api('PUT', 'events/1.json', 'admin', array('Event' => array('Name' => $long))));
 check('edit, a Name too long: 400 with the field errors', array($a[0], fieldErrors($a), keys($a)), array(400, array('Name'), array('message')));
 check('edit by GET: 405', errorMessage(answered(api('GET', 'events/edit/1.json', 'admin'))), array(405, 'Method Not Allowed'));
-check('delete of an event that stays (archived): 500', errorMessage(answered(api('DELETE', 'events/1.json', 'admin'))),
-  array(500, 'An Internal Error Has Occurred.'));
+check('delete of an archived event: 400', errorMessage(answered(api('DELETE', 'events/1.json', 'admin'))),
+  array(400, 'The event is archived and cannot be deleted. Unarchive it first.'));
 
 echo "event_data\n";
 $fields = array('EventId' => 1, 'MonitorId' => 1, 'Data' => 'd');

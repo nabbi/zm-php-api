@@ -69,7 +69,7 @@ check('one query, no joins', sqls($db), array('SELECT `Event`.`Id`, `Event`.`Mon
   .'(UNIX_TIMESTAMP(Event.StartDateTime)) AS `Event__StartTimeSecs`, '
   .'(CASE WHEN Event.EndDateTime IS NOT NULL THEN UNIX_TIMESTAMP(Event.EndDateTime) WHEN Event.Length > 0 THEN UNIX_TIMESTAMP(Event.StartDateTime) + Event.Length ELSE UNIX_TIMESTAMP(Event.StartDateTime) END) AS `Event__EndTimeSecs`, '
   .'(Event.StartDateTime) AS `Event__StartTime`, '
-  .'(CASE WHEN Event.EndDateTime IS NOT NULL THEN Event.EndDateTime WHEN Event.Length > 0 THEN DATE_ADD(Event.StartDateTime, INTERVAL FLOOR(Event.Length) SECOND) ELSE NOW() END) AS `Event__EndTime` '
+  .'(CASE WHEN Event.EndDateTime IS NOT NULL THEN Event.EndDateTime WHEN Event.Length > 0 THEN DATE_ADD(Event.StartDateTime, INTERVAL FLOOR(Event.Length) SECOND) ELSE Event.StartDateTime END) AS `Event__EndTime` '
   .'FROM `Events` AS `Event`'));
 
 echo "recursive 0: plus belongsTo, joined\n";

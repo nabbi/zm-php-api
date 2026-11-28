@@ -18,7 +18,7 @@ class RolesController extends CrudController {
   public function add() {
     if (!$this->request->is('POST')) return array('message' => 'Add without post data');
     $this->requireEdit();
-    return array('message' => $this->saveMessage($this->request->data));
+    return array('message' => $this->saveMessage($this->withoutPrimaryKey($this->request->data)));
   }
 
   public function edit($id = null) {

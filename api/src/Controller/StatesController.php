@@ -18,7 +18,7 @@ class StatesController extends CrudController {
   public function add() {
     $this->allowMethod('POST');
     $this->requireEdit();
-    return array('message' => $this->saveMessage($this->request->data));
+    return array('message' => $this->saveMessage($this->withoutPrimaryKey($this->request->data)));
   }
 
   public function edit($id = null) {

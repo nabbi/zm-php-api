@@ -32,7 +32,7 @@ class EncoderTemplatesController extends CrudController {
   public function add() {
     $this->allowMethod('POST');
     $this->requireEdit();
-    if (!$this->model->save($this->request->data)) return $this->invalid();
+    if (!$this->model->save($this->withoutPrimaryKey($this->request->data))) return $this->invalid();
     return array('message' => 'Saved', 'id' => $this->model->id);
   }
 

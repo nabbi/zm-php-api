@@ -26,7 +26,9 @@ abstract class CrudController extends ReadController {
     $this->allowMethod('POST');
     $this->requireEdit();
     $this->model->id = null;
-    $this->saveOrFail($this->request->data);
+    // save() takes the row from a primary key in the data: an Id in the body
+    // would update that row instead of adding one (master's pinRequestId()).
+    $this->saveOrFail($this->withoutPrimaryKey($this->request->data));
     return Response::nothing($this->request->format);
   }
 

@@ -16,6 +16,11 @@
 //     which then never see it (b1251a623a, df27d2da28, 7ad36d0b30, c50701129b)
 //   - '' for a NOT NULL number, date or enum column is refused (927cc342c3);
 //     for a NULL-able one it stores NULL, for a text column ''
+//   - null or an empty list for a NOT NULL column is refused, but for the key and
+//     a column the model's beforeSave() fills ($serverSetColumns) (master
+//     65730848d, #8496); what beforeSave() leaves null in a NOT NULL column is
+//     refused too, and a NOT NULL timestamp takes no null (stricter than master,
+//     which leaves those to MySQL)
 //   - valid values save as before; TINYINT(1) takes any boolean spelling
 //
 // Run: tests/run.sh test_api_model_schema.php
@@ -62,6 +67,8 @@ $db->table('Things', array(
     'Enabled' => $notNull('tinyint(1)', '1'),
     'Exif' => $notNull('tinyint(1) unsigned', '0'),
     'Triggers' => $notNull("set('X10')", ''),
+    'Body' => $notNull('text'),
+    'Seen' => $notNull('timestamp', 'current_timestamp()'),
   ))
   ->on('/^SELECT COUNT\(\*\) FROM `Things`/', function () use (&$exists) { return array(array('COUNT(*)' => $exists ? 1 : 0)); })
   ->on('/./', array());
@@ -168,6 +175,43 @@ $r = saving(array('Id' => '', 'Offset' => '', 'Kind' => '', 'Start' => '', 'Code
   'Triggers' => ''));
 check("'' for the key, NULL-able columns, a NOT NULL char, booleans and a set: saved", $r[0], 'saved');
 check('... as NULL, NULL, NULL, NULL, \'\', 0, 0 and \'\'', $r[1][0][1], array(null, null, null, null, '', 0, 0, ''));
+
+echo "null (master 65730848d, #8496)\n";
+foreach (array('Width', 'Method', 'Enabled', 'Body', 'Seen') as $f) {
+  refused("$f null (NOT NULL)", array($f => null), array($f => array("$f must not be empty")));
+  refused("$f as an empty list (NOT NULL)", array($f => array()), array($f => array("$f must not be empty")));
+}
+$r = saving(array('Id' => null, 'Offset' => null, 'Start' => null, 'Name' => null, 'Kind' => array()));
+check('null for the key and NULL-able columns: saved', $r[0], 'saved');
+check('... as NULL', $r[1][0][1], array(null, null, null, null, null));
+refused('only the null NOT NULL field is flagged', array('Method' => null, 'Width' => 5, 'Offset' => null),
+  array('Method' => array('Method must not be empty')));
+
+class Measured extends Thing {
+  protected $serverSetColumns = array('Width');
+  public $fill = true;
+  protected function beforeSave(array $fields, $update) {
+    if ($this->fill and array_key_exists('Width', $fields) and $fields['Width'] === null) $fields['Width'] = 640;
+    return $fields;
+  }
+}
+function measuring(array $fields, $fill) {
+  global $db;
+  $db->queries = array();
+  $m = new Measured();
+  $m->fill = $fill;
+  $saved = $m->save(array('Thing' => $fields));
+  $sent = array();
+  foreach ($db->queries as $q) if (strpos($q[0], 'SHOW COLUMNS') !== 0) $sent[] = $q;
+  return array($saved === false ? $m->validationErrors : 'saved', $sent);
+}
+$r = measuring(array('Width' => null), true);
+check('Width null where beforeSave() fills it: saved with its value', array($r[0], $r[1][0][1]), array('saved', array(640)));
+$r = measuring(array('Width' => null), false);
+check('Width null that beforeSave() leaves null: refused, nothing written', $r,
+  array(array('Width' => array('Width must not be empty')), array()));
+$r = measuring(array('Method' => null), true);
+check('Method null on that model: still refused', $r[0], array('Method' => array('Method must not be empty')));
 
 echo "valid values\n";
 foreach (array(true, false, '1', '0', 'on', 1, 0) as $v) accepted('Enabled '.var_export($v, true), array('Enabled' => $v));

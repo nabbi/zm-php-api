@@ -71,6 +71,13 @@ abstract class Model {
    */
   protected $validate = array();
 
+  /**
+   * @var string[] NOT NULL columns that beforeSave() fills or drops itself, so a null or
+   *   an empty list sent for one is left to it (master's AppModel::$serverSetColumns,
+   *   65730848d); save() still refuses one that beforeSave() leaves null.
+   */
+  protected $serverSetColumns = array();
+
   /** @var array field => list of messages, from the last save() */
   public $validationErrors = array();
   /** @var array|null the stored row of $this->id, once storedRow() read it during a save */
@@ -367,6 +374,8 @@ abstract class Model {
     if (!$this->validates($fields, $update)) return false;
     $fields = $this->beforeSave($fields, $update);
     if ($fields === false) return false;
+    $this->validationErrors = $this->nullErrors($fields);
+    if (count($this->validationErrors)) return false;
     if (!count($fields) and !count($links)) return false;
 
     $schema = $this->schema();
@@ -563,7 +572,10 @@ abstract class Model {
    * a MySQL error or a value stored as something else:
    *  - a list or object (b1251a623a);
    *  - '' or an empty list, which are stored as NULL, for a NOT NULL column
-   *    but the key (927cc342c3);
+   *    but the key (927cc342c3), and null (65730848d); null and an empty list
+   *    are left to beforeSave() for $serverSetColumns. Master also lets them
+   *    through for a NOT NULL TIMESTAMP, which some servers store as the
+   *    current time and others refuse: refused here;
    *  - numbers: not numeric, outside a TINYINT/SMALLINT/MEDIUMINT/INT's range,
    *    a negative unsigned BIGINT or DECIMAL, more digits than a DECIMAL(M,D)
    *    holds (66619319d9, 4bc6d139f8, 6405574071);
@@ -581,16 +593,21 @@ abstract class Model {
     $schema = $this->schema();
     $bits = array('tinyint' => 8, 'smallint' => 16, 'mediumint' => 24, 'int' => 32, 'integer' => 32);
     foreach ($fields as $field => $value) {
-      if ($value === null or !isset($schema[$field])) continue;
+      if (!isset($schema[$field])) continue;
       $column = $schema[$field];
       $type = $column['type'];
+      if ($value === null or $value === array()) {
+        if (!in_array($field, $this->serverSetColumns) and !$this->mayBeNull($field, $column)) {
+          $errors[$field][] = $field.' must not be empty';
+        }
+        continue;
+      }
       if (is_array($value) and count($value) or (!is_array($value) and !is_scalar($value))) {
         $errors[$field][] = $field.' must be a single value';
         continue;
       }
-      if (is_array($value) or $value === '') {
-        if (!$column['null'] and $field !== static::PRIMARY_KEY and !in_array($field, array('created', 'modified', 'updated'))
-            and self::sqlValue($type, $value) === null) {
+      if ($value === '') {
+        if (!$this->mayBeNull($field, $column) and self::sqlValue($type, $value) === null) {
           $errors[$field][] = $field.' must not be empty';
         }
         continue;
@@ -640,6 +657,29 @@ abstract class Model {
       } else if (($base === 'varchar' or $base === 'char') and ctype_digit($t[2])) {
         if (mb_strlen($value, 'UTF-8') > (int)$t[2]) $errors[$field][] = $field.' must be at most '.$t[2].' characters';
       }
+    }
+    return $errors;
+  }
+
+  /**
+   * A NULL-able column, the key (an insert numbers the row) or a column CakePHP
+   * fills itself.
+   */
+  private function mayBeNull($field, array $column) {
+    return $column['null'] or $field === static::PRIMARY_KEY or in_array($field, array('created', 'modified', 'updated'));
+  }
+
+  /**
+   * Field errors for what beforeSave() leaves to be stored as NULL in a NOT NULL
+   * column: a $serverSetColumns value it did not fill, or one it set itself.
+   * MySQL would refuse the row (a 500).
+   */
+  private function nullErrors(array $fields) {
+    $errors = array();
+    $schema = $this->schema();
+    foreach ($fields as $field => $value) {
+      if (!isset($schema[$field]) or $this->mayBeNull($field, $schema[$field])) continue;
+      if (self::sqlValue($schema[$field]['type'], $value) === null) $errors[$field][] = $field.' must not be empty';
     }
     return $errors;
   }

@@ -15,6 +15,9 @@ class Event extends Model {
   const TABLE = 'Events';
   const ALIAS = 'Event';
 
+  // beforeSave() picks the active state for a new event (master 65730848d).
+  protected $serverSetColumns = array('StateId');
+
   protected $belongsTo = array(
     'Monitor' => array('model' => Monitor::class, 'foreignKey' => 'MonitorId'),
     'Storage' => array('model' => Storage::class, 'foreignKey' => 'StorageId'),

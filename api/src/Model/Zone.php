@@ -9,6 +9,9 @@ class Zone extends Model {
   const TABLE = 'Zones';
   const ALIAS = 'Zone';
 
+  // beforeSave() measures them from Coords (master 65730848d).
+  protected $serverSetColumns = array('NumCoords', 'Area');
+
   protected $belongsTo = array(
     'Monitor' => array('model' => Monitor::class, 'foreignKey' => 'MonitorId'),
   );

@@ -14,6 +14,9 @@ use ZM\Api\Db\Model;
 class User extends Model {
   const TABLE = 'Users';
   const ALIAS = 'User';
+
+  // beforeSave() sets it on a password change (master 65730848d).
+  protected $serverSetColumns = array('TokenMinExpiry');
   const DISPLAY_FIELD = 'Username';
 
   public $recursive = 1;

@@ -8,6 +8,9 @@ class Snapshot extends Model {
   const TABLE = 'Snapshots';
   const ALIAS = 'Snapshot';
 
+  // beforeSave() sets them from the session (master 65730848d).
+  protected $serverSetColumns = array('CreatedBy', 'CreatedOn');
+
   protected $habtm = array(
     'Event' => array('model' => Event::class, 'joinTable' => 'Snapshots_Events', 'foreignKey' => 'SnapshotId',
       'associationForeignKey' => 'EventId', 'with' => 'SnapshotsEvent'),

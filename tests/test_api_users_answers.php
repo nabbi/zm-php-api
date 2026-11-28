@@ -33,8 +33,13 @@ $selfId = $users['self']['Id'];
 $gone = false;
 $looks = 0;
 
+// Password and TokenMinExpiry are NOT NULL, as in zm_create.sql: a null for them
+// must not reach the UPDATE (master 65730848d).
+$columns = USERS_COLUMNS;
+$columns['Password'] = array('Type' => 'varchar(64)', 'Null' => 'NO', 'Default' => '');
+$columns['TokenMinExpiry'] = array('Type' => 'bigint(20) unsigned', 'Null' => 'NO', 'Default' => '0');
 $db = new FakeDb();
-$db->table('Users', USERS_COLUMNS)
+$db->table('Users', $columns)
   ->table('User_Roles', array('Id' => 'int(10) unsigned', 'Name' => 'varchar(64)', 'System' => "enum('None','View','Edit')"))
   ->table('User_Preferences', array('Id' => 'int(10) unsigned', 'UserId' => 'int(10) unsigned',
     'Name' => 'varchar(64)', 'Value' => 'text'))

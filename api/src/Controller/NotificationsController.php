@@ -41,7 +41,8 @@ class NotificationsController extends Controller {
     if (!$userIdGiven) $data['UserId'] = $this->userId();
     if (!isset($data['CreatedOn'])) $data['CreatedOn'] = date('Y-m-d H:i:s');
     $id = null;
-    if (isset($data['Token'])) {
+    // A list or object for Token is left to save(), which refuses it (master ebb9b27400).
+    if (isset($data['Token']) and is_scalar($data['Token'])) {
       $existing = $this->model->find('first', array('conditions' => array('Notification.Token' => $data['Token']), 'recursive' => -1));
       if ($existing) {
         if (!$this->isAdmin() and $existing['Notification']['UserId'] != $this->userId()) {
@@ -100,9 +101,12 @@ class NotificationsController extends Controller {
     if (!$this->model->exists($id)) throw new NotFoundException('Invalid notification');
   }
 
+  /** @throws BadRequestException for a Notification that is not an object (master ebb9b27400) */
   private function record() {
     $data = $this->request->data;
-    return (isset($data['Notification']) and is_array($data['Notification'])) ? $data['Notification'] : $data;
+    if (!isset($data['Notification'])) return $data;
+    if (!is_array($data['Notification'])) throw new BadRequestException('Notification must be an object');
+    return $data['Notification'];
   }
 
   private function isAdmin() {

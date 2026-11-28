@@ -2,6 +2,7 @@
 namespace ZM\Api\Controller;
 
 use ZM\Api\Http\BadRequestException;
+use ZM\Api\Http\InternalErrorException;
 use ZM\Api\Http\NotFoundException;
 use ZM\Api\Http\Response;
 use ZM\Api\Http\UnauthorizedException;
@@ -38,13 +39,11 @@ class UserPreferenceController extends Controller {
 
   /**
    * Set the caller's preference Name to Value (replacing it if set):
-   * {"message": "Success"} or "Failure". The UserId is always the caller's.
+   * {"message": "Success"}, or 400 "Failure". The UserId is always the caller's.
+   * Only a POST (405).
    */
   public function add() {
-    if (!$this->request->is('POST')) {
-      \ZM\Error('NOT POST in add()');
-      return array('message' => '');
-    }
+    $this->allowMethod('POST');
     $record = $this->record(array('Name', 'Value'));
     global $user;
     if ($user) $record['UserId'] = $user->Id();
@@ -54,27 +53,34 @@ class UserPreferenceController extends Controller {
     ), 'recursive' => -1));
     $id = $existing ? $existing['UserPreference']['Id'] : null;
     if ($this->model->save(array('UserPreference' => $record), $id)) return array('message' => 'Success');
-    \ZM\Warning(print_r($this->model->validationErrors, true));
-    return array('message' => 'Failure');
+    \ZM\Warning(json_encode($this->model->validationErrors));
+    return Response::data(array('message' => 'Failure'), $this->request->format, 400);
   }
 
-  /** {"message": "Saved"} or "Error". */
+  /** {"message": "Saved"}, or 400 {"message": the errors by field, or "Error"}. */
   public function edit($id = null) {
     $this->requireExists($id, 'Invalid user_preference');
     $this->requireOwned($id);
     $this->allowMethod('POST', 'PUT');
     global $user;
-    $record = $this->record(($user and $user->System() != 'Edit') ? array('Name', 'Value') : array('Name', 'Value', 'UserId'));
-    return array('message' => $this->model->save(array('UserPreference' => $record), $id) ? 'Saved' : 'Error');
+    $record = $this->record(($user and $user->System() != 'Edit') ? array('Name', 'Value') : array('Name', 'Value', 'UserId'), true);
+    if (!$this->model->save(array('UserPreference' => $record), $id)) {
+      return $this->saveFailed($this->model->validationErrors, array());
+    }
+    return array('message' => 'Saved');
   }
 
   /**
    * The request's preference record ({"UserPreference": {...}} or bare fields),
    * with only $fields: never an Id, and a UserId only where $fields allows it.
+   * @param bool $object whether a UserPreference that is not an object is a 400, as master's edit (93a7340519)
    * @throws BadRequestException for a value that is not a string or number
    */
-  private function record(array $fields) {
+  private function record(array $fields, $object = false) {
     $data = $this->request->data;
+    if ($object and isset($data['UserPreference']) and !is_array($data['UserPreference'])) {
+      throw new BadRequestException('UserPreference must be an object');
+    }
     if (isset($data['UserPreference']) and is_array($data['UserPreference'])) $data = $data['UserPreference'];
     $record = array_intersect_key($data, array_flip($fields));
     foreach ($record as $name => $value) {
@@ -87,8 +93,8 @@ class UserPreferenceController extends Controller {
     $this->requireExists($id, 'Invalid user_preference');
     $this->requireOwned($id);
     $this->allowMethod('POST', 'DELETE');
-    $this->model->delete($id);
-    return Response::nothing($this->request->format);
+    if (!$this->model->delete($id)) throw new InternalErrorException('The user_preference could not be deleted.');
+    return $this->deletedAnswer();
   }
 
   private function requireExists($id, $message) {

@@ -5,8 +5,8 @@ use ZM\Api\Compat;
 use ZM\Api\Db\Db;
 use ZM\Api\Http\BadRequestException;
 use ZM\Api\Http\ForbiddenException;
+use ZM\Api\Http\InternalErrorException;
 use ZM\Api\Http\NotFoundException;
-use ZM\Api\Http\Response;
 use ZM\Api\Model\Config;
 
 /**
@@ -101,7 +101,10 @@ class ConfigsController extends Controller {
     return array('categories' => $rows);
   }
 
-  /** Change an option's Value. System options (zm.conf) and read-only ones refuse with 403. */
+  /**
+   * Change an option's Value: {"message": "Saved"}, or 400 {"message": the errors
+   * by field, or "Error"}. System options (zm.conf) and read-only ones refuse with 403.
+   */
   public function edit($id = null) {
     $this->requirePermission('System', 'Edit', 'Insufficient privileges');
     $name = $this->resolve($id);
@@ -122,11 +125,13 @@ class ConfigsController extends Controller {
       throw new BadRequestException(sprintf('ZM_AUTH_HASH_SECRET must be at least %d characters long',
         Compat::authHashSecretMinLength()));
     }
-    $this->model->save(array('Config' => $record), $name);
-    return Response::nothing($this->request->format);
+    if (!$this->model->save(array('Config' => $record), $name)) {
+      return $this->saveFailed($this->model->validationErrors, array());
+    }
+    return array('message' => 'Saved');
   }
 
-  /** System options (zm.conf) and read-only ones refuse with 403, as in edit. */
+  /** {"message": "Deleted"}, 500 if it failed. System options (zm.conf) and read-only ones refuse with 403, as in edit. */
   public function delete($id = null) {
     $this->requirePermission('System', 'Edit', 'Insufficient privileges');
     $name = $this->resolve($id);
@@ -134,8 +139,8 @@ class ConfigsController extends Controller {
     $row = $this->model->find('first', array('conditions' => array('Config.Name' => $name), 'recursive' => -1));
     if (!empty($row['Config']['System'])) throw new ForbiddenException('Cannot delete a system Config entry');
     if (!empty($row['Config']['Readonly'])) throw new ForbiddenException('Cannot delete a readonly Config entry');
-    $this->model->delete($name);
-    return Response::nothing($this->request->format);
+    if (!$this->model->delete($name)) throw new InternalErrorException('The config could not be deleted.');
+    return $this->deletedAnswer();
   }
 
   /**

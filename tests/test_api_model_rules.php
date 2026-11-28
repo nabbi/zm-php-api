@@ -19,6 +19,11 @@
 //     unique, checked with the stored row on edit (48fb520cce, 65b56bc90b, 9b80e9c086)
 //   - Storage: Name and Path required on add, not blank on edit, only
 //     letters, digits, space and - . ( ) : / (e91f658118, 989224a903)
+//   - Monitor: Name not blank, only the characters the web UI keeps (no
+//     trailing newline); Width/Height > 0; ServerId/StorageId (0 = none),
+//     ManufacturerId/ModelId name rows; an Ffmpeg Path has a protocol, unless
+//     unchanged; Device and Path checked against the stored Type when the edit
+//     sends none (7ed5e0be24, f7e16bdaa7, 5ceb737be9, 23b5a538f0, fe1c0c12e5)
 //
 // Run: tests/run.sh test_api_model_rules.php
 
@@ -226,5 +231,38 @@ check('add, a Name the console strips', errors(Model\Storage::class, array('Name
 check('add, a Path with a newline', errors(Model\Storage::class, array('Name' => 'a', 'Path' => "/x\n")),
   array('Path' => array('Path may only hold letters, digits, space and - . ( ) : /')));
 check('add', errors(Model\Storage::class, array('Name' => 'Big disk (2)', 'Path' => '/mnt/big-disk_2/events')), 'saved');
+
+echo "Monitor\n";
+check('add, a blank Name: the first failing rule only', errors(Model\Monitor::class, array('Name' => ' ')),
+  array('Name' => array('Monitor Name must be specified for creation')));
+$chars = 'Monitor Name may only contain letters, numbers, spaces and - . ( ) : /';
+check('edit, a blank Name', errors(Model\Monitor::class, array('Name' => ''), 1), array('Name' => array('Monitor Name must not be blank')));
+check('edit, a Name with markup', errors(Model\Monitor::class, array('Name' => 'a<b>'), 1), array('Name' => array($chars)));
+check('edit, a Name ending in a newline', errors(Model\Monitor::class, array('Name' => "cam\n"), 1), array('Name' => array($chars)));
+check('edit, a Name with an en dash', errors(Model\Monitor::class, array('Name' => 'Garage – Nord'), 1), array('Name' => array($chars)));
+check('edit, a Name in other scripts', errors(Model\Monitor::class, array('Name' => 'Garäge 2 (Nord): 前门'), 1), 'saved');
+check('edit, Width 0 and Height 0', errors(Model\Monitor::class, array('Width' => 0, 'Height' => '0'), 1),
+  array('Width' => array('Width must be greater than 0'), 'Height' => array('Height must be greater than 0')));
+check('edit, unknown ServerId and StorageId', errors(Model\Monitor::class, array('ServerId' => 9, 'StorageId' => 9), 1),
+  array('ServerId' => array('ServerId does not match a server'), 'StorageId' => array('StorageId does not match a storage area')));
+check('edit, ServerId and StorageId 0 (none)', errors(Model\Monitor::class, array('ServerId' => 0, 'StorageId' => 0), 1), 'saved');
+check('edit, known ServerId and StorageId', errors(Model\Monitor::class, array('ServerId' => 1, 'StorageId' => 1), 1), 'saved');
+check('edit, unknown ManufacturerId and ModelId', errors(Model\Monitor::class, array('ManufacturerId' => 9, 'ModelId' => 9), 1),
+  array('ManufacturerId' => array('ManufacturerId does not match a manufacturer'), 'ModelId' => array('ModelId does not match a camera model')));
+check('edit, ManufacturerId and ModelId empty or known', errors(Model\Monitor::class, array('ManufacturerId' => '', 'ModelId' => 2), 1), 'saved');
+$proto = 'Source Path must start with a protocol such as rtsp://';
+check('add Ffmpeg, a Path with no protocol', errors(Model\Monitor::class, array('Name' => 'n', 'Type' => 'Ffmpeg', 'Path' => 'cam.local/live')),
+  array('Path' => array($proto)));
+foreach (array('rtsp://cam/live', '/var/video.mp4', 'v4l2:/dev/video0') as $p) {
+  check("add Ffmpeg, Path $p", errors(Model\Monitor::class, array('Name' => 'n', 'Type' => 'Ffmpeg', 'Path' => $p)), 'saved');
+}
+check('add Remote, a Path with no protocol', errors(Model\Monitor::class, array('Name' => 'n', 'Type' => 'Remote', 'Path' => 'x')), 'saved');
+check('edit an Ffmpeg monitor, no Type sent, a Path with no protocol', errors(Model\Monitor::class, array('Path' => 'x'), 2), array('Path' => array($proto)));
+check('edit an Ffmpeg monitor, its stored Path unchanged', errors(Model\Monitor::class, array('Path' => 'legacy'), 2), 'saved');
+$dev = 'Invalid device path. Must be a valid /dev/ path (e.g. /dev/video0).';
+check('edit a Local monitor, no Type sent, a Device that is no /dev/ path', errors(Model\Monitor::class, array('Device' => '$(reboot)'), 1),
+  array('Device' => array($dev)));
+check('edit a Local monitor to Ffmpeg with that Device', errors(Model\Monitor::class, array('Type' => 'Ffmpeg', 'Device' => 'rtsp://x'), 1), 'saved');
+check('edit an Ffmpeg monitor, no Type sent, any Device', errors(Model\Monitor::class, array('Device' => 'rtsp://x'), 2), 'saved');
 
 done();

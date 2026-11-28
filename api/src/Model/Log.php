@@ -4,13 +4,13 @@ namespace ZM\Api\Model;
 use ZM\Api\Db\Model;
 
 /**
- * A log entry (Logs). Addressed by TimeKey, its timestamp in seconds with a
- * fraction, which is what clients have always used to find an entry.
+ * A log entry (Logs), addressed by Id as on master (7c466cee05); TimeKey is its
+ * timestamp in seconds with a fraction.
  */
 class Log extends Model {
   const TABLE = 'Logs';
   const ALIAS = 'Log';
-  const PRIMARY_KEY = 'TimeKey';
+  const PRIMARY_KEY = 'Id';
 
   public $recursive = 1;
 

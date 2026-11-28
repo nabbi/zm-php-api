@@ -44,6 +44,9 @@ rule; `docs/compatibility.md` lists every difference.
   of its highest scoring frame, as view does (c9de8488d5).
 - Controls: index and view need System View or Control View, as on master,
   so PTZ clients can read a monitor's control definition.
+- Logs: entries are addressed by Id (view, edit, delete `logs/<Id>`) and add
+  answers the new Id, as on master; an add without TimeKey is a 400 instead
+  of being stamped now (7c466cee05).
 
 ## 2.0.0-rc.1 (2026-11-08)
 

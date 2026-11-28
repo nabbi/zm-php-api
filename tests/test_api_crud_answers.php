@@ -69,16 +69,28 @@ function errorMessage(array $a) {
   return array($a[0], isset($a[1]['data']['message']) ? $a[1]['data']['message'] : $a[1]);
 }
 
+echo "logs: keyed by Id, TimeKey required on add (master 7c466cee05)\n";
+$a = answered(api('POST', 'logs/add.json', 'admin', array('Log' => $resources['logs'][2])));
+check('logs add without TimeKey: 400 naming it',
+  array($a[0], is_array($a[1]['message'] ?? null) ? array_keys($a[1]['message']) : null), array(400, array('TimeKey')));
+foreach (array(array('GET', 'logs/3.json'), array('GET', 'logs/view/3.json'), array('PUT', 'logs/edit/3.json'), array('DELETE', 'logs/delete/3.json')) as list($m, $uri)) {
+  $db->queries = array();
+  $a = answered(api($m, $uri, 'admin', $m == 'PUT' ? array('Log' => array('Message' => 'y')) : array()));
+  $keyed = array_filter($db->queries, function ($q) { return preg_match('/`Logs`.*WHERE.*`Id` = \?/', $q[0]) and $q[1] == array(3) or $q[1] == array('y', 3); });
+  $byTime = array_filter($db->queries, function ($q) { return strpos($q[0], '`TimeKey` = ?') !== false; });
+  check("$m $uri: 200, row found by Id", array($a[0], count($keyed) > 0, count($byTime)), array(200, true, 0));
+}
+
 foreach ($resources as $name => $r) {
   list($alias, $table, $fields, $deleteFailed) = $r;
   $field = key($fields);
   $bad = is_int($fields[$field]) ? 'x' : str_repeat('x', 65);
 
-  // A log's key is its TimeKey here (master's is Id since 7c466cee05).
+  // A log needs its TimeKey and is keyed by Id, as on master (7c466cee05).
   $key = $name == 'logs' ? array('TimeKey' => '1700000000.5') : array();
   $a = answered(api('POST', "$name/add.json", 'admin', array($alias => $fields + $key)));
-  check("$name add: Saved and the new id", $a, array(200, array('message' => 'Saved', 'id' => $key ? '1700000000.5' : 7)));
-  $a = answered(api('POST', "$name/add.json", 'admin', array($alias => array($field => $bad) + $fields)));
+  check("$name add: Saved and the new id", $a, array(200, array('message' => 'Saved', 'id' => 7)));
+  $a = answered(api('POST', "$name/add.json", 'admin', array($alias => array($field => $bad) + $fields + $key)));
   if ($name == 'encoder_templates') {
     check("$name add, invalid $field: 422 Error with the errors (master's)",
       array($a[0], $a[1]['message'] ?? null, array_keys($a[1]['errors'] ?? array())), array(422, 'Error', array($field)));

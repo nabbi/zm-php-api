@@ -6,7 +6,7 @@ use ZM\Api\Paginator;
 /**
  * /logs: ZoneMinder's log. Needs System=View; writing needs System=Edit (adding
  * also works for anyone when ZM_LOG_INJECT is on). Entries are addressed by
- * TimeKey: logs/view/<TimeKey>.
+ * Id: logs/view/<Id> (master 7c466cee05).
  *
  * The index is paged with ?page=&limit= (100 by default), oldest first unless
  * ?sort=&direction= say otherwise: {"logs": [...], "pagination": {...}}; named
@@ -30,7 +30,10 @@ class LogsController extends CrudController {
     return array('logs' => $rows, 'pagination' => $paging);
   }
 
-  /** Without a TimeKey, the entry is stamped now. {"message": "Saved", "id"}. */
+  /**
+   * {"message": "Saved", "id": <the new Id>}. TimeKey, Component, Level, Code
+   * and Message are required (master 7c466cee05); the Id is the database's.
+   */
   public function add() {
     global $user;
     if ($user and $user->System() != 'Edit' and !ZM_LOG_INJECT) {
@@ -40,7 +43,6 @@ class LogsController extends CrudController {
     $data = $this->request->data;
     $record = (isset($data['Log']) and is_array($data['Log'])) ? $data['Log'] : $data;
     unset($record['Id']);
-    if (!isset($record['TimeKey']) or $record['TimeKey'] === '') $record['TimeKey'] = sprintf('%.6f', microtime(true));
     $this->model->id = null;
     return $this->addAnswer(array('Log' => $record));
   }

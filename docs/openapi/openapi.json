@@ -79,7 +79,7 @@
     },
     {
       "name": "Logs",
-      "description": "/logs: ZoneMinder's log. Needs System=View; writing needs System=Edit (adding also works for anyone when ZM_LOG_INJECT is on). Entries are addressed by TimeKey: logs/view/<TimeKey>.\n\nThe index is paged with ?page=&limit= (100 by default), oldest first unless ?sort=&direction= say otherwise: {\"logs\": [...], \"pagination\": {...}}."
+      "description": "/logs: ZoneMinder's log. Needs System=View; writing needs System=Edit (adding also works for anyone when ZM_LOG_INJECT is on). Entries are addressed by Id: logs/view/<Id> (master 7c466cee05).\n\nThe index is paged with ?page=&limit= (100 by default), oldest first unless ?sort=&direction= say otherwise: {\"logs\": [...], \"pagination\": {...}}."
     },
     {
       "name": "Manufacturers",
@@ -6873,7 +6873,7 @@
           "Logs"
         ],
         "summary": "Add a log entry",
-        "description": "Without a TimeKey, the entry is stamped now.\n\nNeeds: System View.",
+        "description": "TimeKey, Component, Level, Code and Message are required (master 7c466cee05); the answer's id is the new entry's Id.\n\nNeeds: System View.",
         "x-zm-action": "Logs::add",
         "x-zm-permissions": [
           "System View"

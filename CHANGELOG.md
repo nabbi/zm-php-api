@@ -1,5 +1,44 @@
 # Changelog
 
+## Unreleased
+
+Parity with ZoneMinder master `8df02cd79` (the CakePHP API's fixes and
+features since `855683051`), each port with a unit test that fails before it,
+on master and release-1.38. Where master is looser, this API keeps its own
+rule; `docs/compatibility.md` lists every difference.
+
+- Answers: add answers `{"message":"Saved","id"}` and a non-POST add is a
+  400; edit takes only POST or PUT and answers with `message`; a failed save
+  is a 400 with the field errors; delete answers `{"message":"Deleted"}`, or
+  a 500 when it fails.
+- Validation: values are checked against their column (single value, NOT
+  NULL, number range, decimal, date, enum, length) and against master's
+  per-model rules (required names, unique names, monitor references and
+  paths, zone coordinates, config values by type, and more). A field
+  answers its first failing rule, as CakePHP does.
+- Groups: a delete moves the child groups up in one transaction instead of
+  dropping them; a parent loop is refused; groups the user may not view are
+  hidden.
+- Monitors and zones: deleted monitors are hidden from the list and are a
+  404 to their actions; monitor add starts zmc and creates the All zone;
+  zone writes reload zmc; daemon status and control report failures.
+- Deletes still in use are refused (servers, storage areas, camera models,
+  manufacturers); a user delete removes their preferences in the same
+  transaction.
+- Secrets: storage Url credentials are shown only to System Edit and Url is
+  not filterable; config delete refuses System and Readonly options; a short
+  auth hash secret is refused; an admin edit with an empty Password keeps the
+  password; a password of "0" is now hashed.
+- Filters: named filters on servers, states, manufacturers, camera models,
+  encoder templates, zones, zone presets and logs; monitors take sort,
+  direction and query-string filters; malformed IS, IN, nested lists, sort
+  lists, limit and page are a 400.
+- New: `events/video`, `events/archiveBulk`, `tags/assign` and
+  `tags/unassign`, PTZ commands (`controls/command/<id>`,
+  `monitors/<id>/control`), snapshots from `MonitorIds` (master only), and
+  an event count per tag.
+- CORS matches an IPv6 Origin.
+
 ## 2.0.0-rc.1 (2026-11-08)
 
 First public release, as a release candidate: the ZoneMinder release that

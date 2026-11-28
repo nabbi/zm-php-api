@@ -1,11 +1,15 @@
 <?php
 namespace ZM\Api\Controller;
 
+use ZM\Api\Db\Db;
+use ZM\Api\Http\BadRequestException;
+
 /**
  * /storage: storage areas, with their disk usage. Needs System=View; changes
  * need System=Edit. Reached as storage/<action>/... (storage/<id> is not routed).
  * An s3fs area's Url holds its access key and secret: without System=Edit they
- * are left out of it, and index doesn't filter on Url.
+ * are left out of it, and index doesn't filter on Url. An area that events or
+ * (not deleted) monitors use isn't deleted (master 0d2cdc7dbc, 92d88df34a).
  */
 class StorageController extends CrudController {
   const MODEL = \ZM\Api\Model\Storage::class;
@@ -32,6 +36,14 @@ class StorageController extends CrudController {
   protected function viewRow(array $row) {
     if (isset($row['Storage'])) $row['Storage'] = $this->storageWithoutSecrets($row['Storage']);
     return $row;
+  }
+
+  /** 400 while events or monitors use the area, as ZM\Storage::EventCount() and MonitorCount() count them. */
+  protected function refuseDeleteInUse($id) {
+    if (Db::value('SELECT COUNT(*) FROM `Events` WHERE `StorageId` = ?', array($id))
+        or Db::value('SELECT COUNT(*) FROM `Monitors` WHERE `StorageId` = ? AND `Deleted` = 0', array($id))) {
+      throw new BadRequestException('The storage area is in use by events or monitors');
+    }
   }
 
   /** A filter on Url would read it a character at a time (master f1f2f6ef5e). */

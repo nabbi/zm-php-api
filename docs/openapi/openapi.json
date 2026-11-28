@@ -7107,7 +7107,7 @@
           "Manufacturers"
         ],
         "summary": "Delete a manufacturer",
-        "description": "Needs: System Edit.",
+        "description": "Refused (409) while monitors or presets use the manufacturer or one of its models; otherwise its models are deleted with it (master dacc9725f5).\n\nNeeds: System Edit.",
         "parameters": [
           {
             "name": "id",
@@ -7154,6 +7154,16 @@
           },
           "404": {
             "description": "Not found: `Invalid manufacturer`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: `The manufacturer is in use by monitors or presets.`",
             "content": {
               "application/json": {
                 "schema": {
@@ -7505,7 +7515,7 @@
           "Manufacturers"
         ],
         "summary": "Delete a manufacturer",
-        "description": "Needs: System Edit.",
+        "description": "Refused (409) while monitors or presets use the manufacturer or one of its models; otherwise its models are deleted with it (master dacc9725f5).\n\nNeeds: System Edit.",
         "parameters": [
           {
             "name": "id",
@@ -7552,6 +7562,16 @@
           },
           "404": {
             "description": "Not found: `Invalid manufacturer`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: `The manufacturer is in use by monitors or presets.`",
             "content": {
               "application/json": {
                 "schema": {
@@ -7759,7 +7779,7 @@
           "Camera Models"
         ],
         "summary": "Delete a camera model",
-        "description": "Needs: System Edit.",
+        "description": "Refused (409) while monitors or presets use the model (master dacc9725f5).\n\nNeeds: System Edit.",
         "parameters": [
           {
             "name": "id",
@@ -7806,6 +7826,16 @@
           },
           "404": {
             "description": "Not found: `Invalid model`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: `The model is in use by monitors or presets.`",
             "content": {
               "application/json": {
                 "schema": {
@@ -8161,7 +8191,7 @@
           "Camera Models"
         ],
         "summary": "Delete a camera model",
-        "description": "Needs: System Edit.",
+        "description": "Refused (409) while monitors or presets use the model (master dacc9725f5).\n\nNeeds: System Edit.",
         "parameters": [
           {
             "name": "id",
@@ -8208,6 +8238,16 @@
           },
           "404": {
             "description": "Not found: `Invalid model`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict: `The model is in use by monitors or presets.`",
             "content": {
               "application/json": {
                 "schema": {
@@ -11736,7 +11776,7 @@
           "Servers"
         ],
         "summary": "Delete a server",
-        "description": "Needs: System Edit.",
+        "description": "Refused (400) while monitors, storage areas or cron jobs use the server (master 122cc6893f).\n\nNeeds: System Edit.",
         "parameters": [
           {
             "name": "id",
@@ -11767,6 +11807,16 @@
                   "required": [
                     "message"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `The server is still used by <n> monitors, <n> storage areas, <n> cron jobs`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -12134,7 +12184,7 @@
           "Servers"
         ],
         "summary": "Delete a server",
-        "description": "Needs: System Edit.",
+        "description": "Refused (400) while monitors, storage areas or cron jobs use the server (master 122cc6893f).\n\nNeeds: System Edit.",
         "parameters": [
           {
             "name": "id",
@@ -12165,6 +12215,16 @@
                   "required": [
                     "message"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `The server is still used by <n> monitors, <n> storage areas, <n> cron jobs`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -13353,7 +13413,7 @@
           "States"
         ],
         "summary": "Delete a state",
-        "description": "Needs: System View, System Edit.",
+        "description": "A delete that leaves no state active makes default active (master 3de2512ea4).\n\nNeeds: System View, System Edit.",
         "parameters": [
           {
             "name": "id",
@@ -13768,7 +13828,7 @@
           "States"
         ],
         "summary": "Delete a state",
-        "description": "Needs: System View, System Edit.",
+        "description": "A delete that leaves no state active makes default active (master 3de2512ea4).\n\nNeeds: System View, System Edit.",
         "parameters": [
           {
             "name": "id",
@@ -14024,7 +14084,7 @@
           "Storage"
         ],
         "summary": "Delete a storage area",
-        "description": "Needs: System View, System Edit.",
+        "description": "Refused (400) while events or monitors use the area (master 0d2cdc7dbc).\n\nNeeds: System View, System Edit.",
         "parameters": [
           {
             "name": "id",
@@ -14056,6 +14116,16 @@
                   "required": [
                     "message"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `The storage area is in use by events or monitors`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -14509,7 +14579,7 @@
           "Storage"
         ],
         "summary": "Delete a storage area",
-        "description": "Needs: System View, System Edit.",
+        "description": "Refused (400) while events or monitors use the area (master 0d2cdc7dbc).\n\nNeeds: System View, System Edit.",
         "parameters": [
           {
             "name": "id",
@@ -14541,6 +14611,16 @@
                   "required": [
                     "message"
                   ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `The storage area is in use by events or monitors`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }

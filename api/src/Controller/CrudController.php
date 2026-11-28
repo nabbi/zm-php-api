@@ -20,7 +20,8 @@ use ZM\Api\Http\InternalErrorException;
  *   DELETE <resource>/<id>            delete  {"message": "Deleted"}
  *
  * A failed save is a 400 with the field errors (saveFailed()), a failed delete
- * a 500 (DELETE_FAILED). An add that isn't a POST is a 400, an edit that isn't
+ * a 500 (DELETE_FAILED); a row still in use may refuse the delete
+ * (refuseDeleteInUse()). An add that isn't a POST is a 400, an edit that isn't
  * a POST or PUT a 405. Writes need EDIT_PERMISSION.
  */
 abstract class CrudController extends ReadController {
@@ -47,8 +48,18 @@ abstract class CrudController extends ReadController {
     $this->requireEdit();
     $this->requireExists($id, static::NOT_FOUND_WRITE);
     $this->allowMethod('POST', 'DELETE');
-    if (!$this->model->delete($id)) throw new InternalErrorException(static::DELETE_FAILED);
+    $this->refuseDeleteInUse($id);
+    if (!$this->deleteRow($id)) throw new InternalErrorException(static::DELETE_FAILED);
     return $this->deletedAnswer();
+  }
+
+  /** delete(): throw when row $id may not be deleted, as something still uses it. */
+  protected function refuseDeleteInUse($id) {
+  }
+
+  /** delete(): delete row $id; false if it failed. */
+  protected function deleteRow($id) {
+    return $this->model->delete($id);
   }
 
   /** Insert: {"message": "Saved", "id"}, or 400 {"message": errors or "Error", "id": null}. */

@@ -1,9 +1,14 @@
 <?php
 namespace ZM\Api\Model;
 
+use ZM\Api\Db\Db;
 use ZM\Api\Db\Model;
 
-/** A run state: a saved set of monitor functions (States). */
+/**
+ * A run state: a saved set of monitor functions (States). A delete that leaves
+ * no state active makes default active, as the console and zmpkg.pl fall back
+ * to it (master 3de2512ea4).
+ */
 class State extends Model {
   const TABLE = 'States';
   const ALIAS = 'State';
@@ -22,6 +27,14 @@ class State extends Model {
         'message' => 'A state needs a Definition'),
     ),
   );
+
+  public function delete($id) {
+    $deleted = parent::delete($id);
+    if ($deleted and !Db::value('SELECT COUNT(*) FROM `States` WHERE `IsActive` = 1')) {
+      Db::execute('UPDATE `States` SET `IsActive` = 1 WHERE `Name` = ?', array('default'));
+    }
+    return $deleted;
+  }
 
   /** At most what the TEXT column holds. */
   protected function definitionFits($value) {

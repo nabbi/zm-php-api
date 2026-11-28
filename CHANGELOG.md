@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.0-rc.2 (2026-11-28)
 
 Parity with ZoneMinder master `8df02cd79` (the CakePHP API's fixes and
 features since `855683051`), each port with a unit test that fails before it,

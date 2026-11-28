@@ -28,29 +28,33 @@ class EncoderTemplatesController extends CrudController {
     )));
   }
 
-  /** {"message": "Saved", "id": <new id>} */
+  /** {"message": "Saved", "id": <new id>}; a failed save is master's 422 (invalid()). */
   public function add() {
-    $this->allowMethod('POST');
+    $this->requirePost();
     $this->requireEdit();
+    $this->model->id = null;
     if (!$this->model->save($this->withoutPrimaryKey($this->request->data))) return $this->invalid();
-    return array('message' => 'Saved', 'id' => $this->model->id);
+    return $this->savedAnswer($this->model->id);
   }
 
   public function edit($id = null) {
     $this->requireEdit();
     $this->requireExists($id);
+    $this->allowMethod('POST', 'PUT');
     if (!$this->model->save($this->withoutPrimaryKey($this->request->data), $id)) return $this->invalid();
     return array('message' => 'Saved');
   }
 
+  /** {"message": "Deleted"}, or 500 {"message": "Error"} as on master. */
   public function delete($id = null) {
     $this->requireEdit();
     $this->requireExists($id);
     $this->allowMethod('POST', 'DELETE');
-    $this->model->delete($id);
-    return array('message' => 'Deleted');
+    if (!$this->model->delete($id)) return Response::data(array('message' => 'Error'), $this->request->format, 500);
+    return $this->deletedAnswer();
   }
 
+  /** 422 {"message": "Error", "errors": {field: [errors]}}, master's answer here (65b56bc90b). */
   private function invalid() {
     return Response::data(array('message' => 'Error', 'errors' => $this->model->validationErrors),
       $this->request->format, 422);

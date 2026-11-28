@@ -11,6 +11,7 @@ class ZonePresetsController extends CrudController {
   const PLURAL = 'zonePresets';
   const SINGULAR = 'zonePreset';
   const NOT_FOUND = 'Invalid zone preset';
+  const DELETE_FAILED = 'The zone preset could not be deleted.';
   const EDIT_MESSAGE = 'Insufficient Privileges';
   const INDEX_RECURSIVE = 1;
   const VIEW_RECURSIVE = 1;
@@ -21,11 +22,11 @@ class ZonePresetsController extends CrudController {
     if (!in_array($this->route->action, array('index', 'view'), true)) $this->requireEdit();
   }
 
+  /** {"message": "Saved"}; a request that isn't a POST or PUT is a 400, as on master. */
   public function edit($id = null) {
     $this->requireEdit();
     $this->requireExists($id);
-    $this->allowMethod('POST', 'PUT');
-    $this->saveOrFail($this->withoutPrimaryKey($this->request->data), $id);
-    return \ZM\Api\Http\Response::nothing($this->request->format);
+    $this->requirePostOrPut();
+    return $this->editAnswer($this->withoutPrimaryKey($this->request->data), $id);
   }
 }

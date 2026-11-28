@@ -7,4 +7,5 @@ class ManufacturersController extends CrudController {
   const PLURAL = 'manufacturers';
   const SINGULAR = 'manufacturer';
   const NOT_FOUND = 'Invalid manufacturer';
+  const DELETE_FAILED = 'The manufacturer could not be deleted.';
 }

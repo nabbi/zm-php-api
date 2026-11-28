@@ -1,6 +1,9 @@
 <?php
 namespace ZM\Api\Controller;
 
+use ZM\Api\Http\BadRequestException;
+use ZM\Api\Http\InternalErrorException;
+
 /**
  * /roles: user roles. Needs System=View; changes need System=Edit. A role's view
  * lists its group and monitor permissions and its users.
@@ -10,34 +13,25 @@ class RolesController extends CrudController {
   const PLURAL = 'roles';
   const SINGULAR = 'role';
   const NOT_FOUND = 'Invalid role';
+  const DELETE_FAILED = 'The role could not be deleted.';
   const VIEW_PERMISSION = array('System', 'View');
   const EDIT_MESSAGE = 'Insufficient Privileges';
   const VIEW_RECURSIVE = 1;
 
-  /** {"message": "Saved"} or "Error", or the validation errors by field. */
+  /** {"message": "Saved", "id"}; a request that isn't a POST is a 400 "POST required", as on master. */
   public function add() {
-    if (!$this->request->is('POST')) return array('message' => 'Add without post data');
+    if (!$this->request->is('POST')) throw new BadRequestException('POST required');
     $this->requireEdit();
-    return array('message' => $this->saveMessage($this->withoutPrimaryKey($this->request->data)));
+    $this->model->id = null;
+    return $this->addAnswer($this->withoutPrimaryKey($this->request->data));
   }
 
-  public function edit($id = null) {
-    $this->requireEdit();
-    $this->requireExists($id);
-    $this->allowMethod('POST', 'PUT');
-    return array('message' => $this->saveMessage($this->withoutPrimaryKey($this->request->data), $id));
-  }
-
+  /** {"message": "The role has been deleted."} (master's words), 500 when it fails. */
   public function delete($id = null) {
     $this->requireEdit();
     $this->requireExists($id);
     $this->allowMethod('POST', 'DELETE');
-    return array('message' => $this->model->delete($id)
-      ? 'The role has been deleted.' : 'The role could not be deleted. Please, try again.');
-  }
-
-  private function saveMessage(array $data, $id = null) {
-    if ($this->model->save($data, $id)) return 'Saved';
-    return $this->model->validationErrors ? $this->model->validationErrors : 'Error';
+    if (!$this->model->delete($id)) throw new InternalErrorException(static::DELETE_FAILED);
+    return array('message' => 'The role has been deleted.');
   }
 }

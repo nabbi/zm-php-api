@@ -11,21 +11,16 @@ class StatesController extends CrudController {
   const PLURAL = 'states';
   const SINGULAR = 'state';
   const NOT_FOUND = 'Invalid state';
+  const DELETE_FAILED = 'The state could not be deleted.';
   const VIEW_PERMISSION = array('System', 'View');
   const VIEW_RECURSIVE = -1;
 
-  /** {"message": "Saved"}, or the validation errors by field. */
-  public function add() {
-    $this->allowMethod('POST');
-    $this->requireEdit();
-    return array('message' => $this->saveMessage($this->withoutPrimaryKey($this->request->data)));
-  }
-
+  /** CrudController's edit; the state is looked up before the permission check. */
   public function edit($id = null) {
     $this->requireExists($id);
     $this->requireEdit();
     $this->allowMethod('POST', 'PUT');
-    return array('message' => $this->saveMessage($this->withoutPrimaryKey($this->request->data), $id));
+    return $this->editAnswer($this->withoutPrimaryKey($this->request->data), $id);
   }
 
   /**
@@ -36,10 +31,5 @@ class StatesController extends CrudController {
     $this->requireEdit();
     \ZM\Api\Auth::requireExplicitForGet($this->request);
     return array('blah' => exec(ZM_PATH_BIN.'/zmpkg.pl '.escapeshellarg((string)$command)));
-  }
-
-  private function saveMessage(array $data, $id = null) {
-    if ($this->model->save($data, $id)) return 'Saved';
-    return $this->model->validationErrors ? $this->model->validationErrors : 'Error';
   }
 }

@@ -7,4 +7,5 @@ class ServersController extends CrudController {
   const PLURAL = 'servers';
   const SINGULAR = 'server';
   const NOT_FOUND = 'Invalid server';
+  const DELETE_FAILED = 'The server could not be deleted.';
 }

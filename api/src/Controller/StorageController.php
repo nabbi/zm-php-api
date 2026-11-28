@@ -12,6 +12,7 @@ class StorageController extends CrudController {
   const PLURAL = 'storage';
   const SINGULAR = 'storage';
   const NOT_FOUND = 'Invalid storage area';
+  const DELETE_FAILED = 'The storage area could not be deleted.';
   const VIEW_PERMISSION = array('System', 'View');
   const INDEX_RECURSIVE = -1;
   const FILTERABLE = true;

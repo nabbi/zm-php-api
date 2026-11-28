@@ -10,4 +10,5 @@ class CameraModelsController extends CrudController {
   const PLURAL = 'models';
   const SINGULAR = 'model';
   const NOT_FOUND = 'Invalid model';
+  const DELETE_FAILED = 'The model could not be deleted.';
 }

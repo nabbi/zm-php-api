@@ -10,7 +10,6 @@
 
 namespace ZM\Api\Controller;
 
-use ZM\Api\Http\BadRequestException;
 use ZM\Api\Http\NotFoundException;
 
 /**
@@ -115,20 +114,6 @@ abstract class ReadController extends Controller {
   /** @throws NotFoundException unless row $id exists */
   protected function requireExists($id, $message = null) {
     if (!$this->model->exists($id)) throw new NotFoundException($message === null ? static::NOT_FOUND : $message);
-  }
-
-  /**
-   * Save, or answer 400 naming the fields that failed validation.
-   * @return array the saved fields
-   */
-  protected function saveOrFail(array $data, $id = null) {
-    $saved = $this->model->save($data, $id);
-    if ($saved === false) {
-      throw new BadRequestException($this->model->validationErrors
-        ? 'Invalid '.implode(', ', array_keys($this->model->validationErrors))
-        : 'Nothing to save');
-    }
-    return $saved;
   }
 
   /**

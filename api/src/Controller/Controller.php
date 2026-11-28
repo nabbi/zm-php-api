@@ -118,9 +118,9 @@ abstract class Controller {
 
   // ------------------------------------------------------------------ answers
 
-  /** What an add answers on success (master 3272620019 and the commits like it). */
+  /** What an add answers on success (master 3272620019 and the commits like it). An integer id is a number. */
   protected function savedAnswer($id) {
-    return array('message' => 'Saved', 'id' => is_numeric($id) ? (int)$id : $id);
+    return array('message' => 'Saved', 'id' => (is_int($id) or ctype_digit((string)$id)) ? (int)$id : $id);
   }
 
   /** A failed add or edit: 400, {"message": {field: [errors]} or "Error", "id": null}. */
@@ -137,6 +137,13 @@ abstract class Controller {
   /** @throws \ZM\Api\Http\BadRequestException unless the request is a POST, as an add answers */
   protected function requirePost() {
     if (!$this->request->is('POST')) throw new \ZM\Api\Http\BadRequestException('Invalid method. Should be post');
+  }
+
+  /** @throws \ZM\Api\Http\BadRequestException unless the request is a POST or PUT, as some edits answer */
+  protected function requirePostOrPut() {
+    if (!$this->request->is('POST') and !$this->request->is('PUT')) {
+      throw new \ZM\Api\Http\BadRequestException('Invalid method. Should be post or put');
+    }
   }
 
   /** @throws \ZM\Api\Http\MethodNotAllowedException unless the request uses one of $methods */

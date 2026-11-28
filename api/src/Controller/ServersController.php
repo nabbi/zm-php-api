@@ -16,6 +16,8 @@ class ServersController extends CrudController {
   const SINGULAR = 'server';
   const NOT_FOUND = 'Invalid server';
   const DELETE_FAILED = 'The server could not be deleted.';
+  /** servers/index/<Field>:<value> (master 42837b5593) */
+  const FILTERABLE = true;
 
   /** 400 "The server is still used by 3 monitors, 1 storage area", as ZM\Server::InUseSummary() words it. */
   protected function refuseDeleteInUse($id) {

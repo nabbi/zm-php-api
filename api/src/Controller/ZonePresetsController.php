@@ -15,6 +15,8 @@ class ZonePresetsController extends CrudController {
   const EDIT_MESSAGE = 'Insufficient Privileges';
   const INDEX_RECURSIVE = 1;
   const VIEW_RECURSIVE = 1;
+  /** zone_presets/index/<Field>:<value> (master 33b4c40368) */
+  const FILTERABLE = true;
 
   /** Everything but index and view is a change, checked before anything else. */
   public function beforeFilter() {

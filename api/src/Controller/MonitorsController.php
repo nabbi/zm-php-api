@@ -36,13 +36,20 @@ class MonitorsController extends Controller {
   /**
    * The monitors the user may view, each with Manufacturer, CameraModel,
    * Monitor_Status and Event_Summary. Name:value filters, including
-   * GroupId:<id> for the members of a group. Deleted monitors are left out
-   * unless a filter names Deleted (master 42a2345a88).
+   * GroupId:<id> for the members of a group, as named arguments or, without
+   * any, query parameters (monitors.json?Enabled=1; master 764ecbdf0d).
+   * Deleted monitors are left out unless a filter names Deleted (master
+   * 42a2345a88). sort=<Monitors column>&direction=asc|desc order the list,
+   * named or in the query string; any other sort or direction is a 400
+   * (master 33b4c40368).
    */
   public function index() {
-    $conditions = \ZM\Api\Filter::conditions($this->route->named, $this->model, array('joined' => true, 'bare' => array('GroupId')));
-    if (!$this->filtersOnDeleted()) $conditions[] = array('Monitor.Deleted' => 0);
+    $params = $this->filterParams();
+    $conditions = \ZM\Api\Filter::conditions($params, $this->model, array('joined' => true, 'bare' => array('GroupId')));
+    if (!$this->filtersOnDeleted($params)) $conditions[] = array('Monitor.Deleted' => 0);
     $options = array('conditions' => $conditions, 'recursive' => 0);
+    $order = $this->indexOrder();
+    if ($order) $options['order'] = $order;
     if ($this->filtersOnGroup($conditions)) {
       $options['joins'] = array(array('table' => 'Groups_Monitors',
         'conditions' => '`Groups_Monitors`.`MonitorId` = `Monitor`.`Id`'));
@@ -378,8 +385,40 @@ class MonitorsController extends Controller {
   }
 
   /** Whether a named filter is on Deleted (Deleted:1, Monitor.Deleted >=:0, ...), as master tests it. */
-  private function filtersOnDeleted() {
-    foreach (array_keys($this->route->named) as $attribute) {
+  /**
+   * index's filters: the named arguments, or without any, the query string
+   * without credentials and transport keys, and without keys that can't be a
+   * field (a client's _=<time> cache buster), as master.
+   */
+  private function filterParams() {
+    if (count($this->route->named)) return $this->route->named;
+    $params = $this->request->query;
+    foreach (array('token', 'auth', 'user', 'pass', 'username', 'password', 'stateful', 'url', 'ext') as $key) unset($params[$key]);
+    foreach (array_keys($params) as $key) {
+      if (!preg_match('/^[A-Za-z]/', (string)$key)) unset($params[$key]);
+    }
+    return $params;
+  }
+
+  /**
+   * index's ORDER BY from sort and direction (named, else the query string), or null.
+   * @throws BadRequestException for a sort that is no Monitors column, a direction not asc or desc
+   */
+  private function indexOrder() {
+    $named = $this->route->named;
+    $sort = isset($named['sort']) ? $named['sort'] : $this->request->query('sort');
+    if ($sort === null) return null;
+    $direction = isset($named['direction']) ? $named['direction'] : $this->request->query('direction');
+    if (!is_string($sort) or !in_array($sort, $this->model->columns(), true)) throw new BadRequestException('Unknown sort field');
+    if ($direction === null) $direction = 'asc';
+    if (!is_string($direction) or !in_array(strtolower($direction), array('asc', 'desc'), true)) {
+      throw new BadRequestException('direction must be asc or desc');
+    }
+    return array('Monitor.'.$sort => strtolower($direction));
+  }
+
+  private function filtersOnDeleted(array $params) {
+    foreach (array_keys($params) as $attribute) {
       if (preg_match('/^(Monitor\.)?Deleted\b/i', trim($attribute))) return true;
     }
     return false;

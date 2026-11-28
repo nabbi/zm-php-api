@@ -28,13 +28,14 @@ class ZonesController extends Controller {
     $this->requirePermission('Monitors', 'View');
   }
 
-  /** The zones of the monitors the user may view. */
+  /** The zones of the monitors the user may view; zones/index/<Field>:<value> filters them (master 33b4c40368). */
   public function index() {
-    $options = array('recursive' => -1);
+    $conditions = \ZM\Api\Filter::conditions($this->route->named, $this->model);
     global $user;
     if ($user and $user->unviewableMonitorIds()) {
-      $options['conditions'] = array('Zone.MonitorId' => $user->viewableMonitorIds());
+      $conditions[] = array('Zone.MonitorId' => $user->viewableMonitorIds());
     }
+    $options = array('recursive' => -1, 'conditions' => $conditions);
     return array('zones' => $this->model->find('all', $options));
   }
 

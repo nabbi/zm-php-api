@@ -15,6 +15,8 @@ class StatesController extends CrudController {
   const DELETE_FAILED = 'The state could not be deleted.';
   const VIEW_PERMISSION = array('System', 'View');
   const VIEW_RECURSIVE = -1;
+  /** states/index/<Field>:<value> (master 42837b5593) */
+  const FILTERABLE = true;
 
   /** CrudController's edit; the state is looked up before the permission check. */
   public function edit($id = null) {

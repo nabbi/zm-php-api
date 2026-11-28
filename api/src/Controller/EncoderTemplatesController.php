@@ -6,7 +6,8 @@ use ZM\Api\Http\Response;
 
 /**
  * /encoder_templates: encoder parameter presets. Anyone may read; changes need
- * System=Edit. ?Encoder=<name> limits the list to one encoder. A save that fails
+ * System=Edit. ?Encoder=<name> (or Encoder[]=) limits the list to those encoders;
+ * encoder_templates/index/<Field>:<value> filters on any column. A save that fails
  * validation answers 422 {"message": "Error", "errors": {field: [messages]}}.
  */
 class EncoderTemplatesController extends CrudController {
@@ -20,14 +21,16 @@ class EncoderTemplatesController extends CrudController {
   const VIEW_RECURSIVE = -1;
 
   public function index() {
-    $conditions = array();
+    // encoder_templates/index/<Field>:<value> (master dacc9725f5), and ?Encoder=
+    $conditions = \ZM\Api\Filter::conditions($this->route->named, $this->model);
     $encoder = $this->request->query('Encoder');
     if (!empty($encoder)) {
       // A name or a list of names (master fabd8819ae).
       foreach ((array)$encoder as $name) {
         if (is_array($name)) throw new BadRequestException('Encoder must be a name or a list of names');
       }
-      $conditions['EncoderTemplate.Encoder'] = $encoder;
+      // With a named Encoder filter too, both apply (master's ?Encoder= replaces it).
+      $conditions[] = array('EncoderTemplate.Encoder' => $encoder);
     }
     return array(static::PLURAL => $this->model->find('all', array(
       'conditions' => $conditions,

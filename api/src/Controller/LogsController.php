@@ -9,7 +9,8 @@ use ZM\Api\Paginator;
  * TimeKey: logs/view/<TimeKey>.
  *
  * The index is paged with ?page=&limit= (100 by default), oldest first unless
- * ?sort=&direction= say otherwise: {"logs": [...], "pagination": {...}}.
+ * ?sort=&direction= say otherwise: {"logs": [...], "pagination": {...}}; named
+ * arguments filter it (logs/index/Component:zmc).
  */
 class LogsController extends CrudController {
   const MODEL = \ZM\Api\Model\Log::class;
@@ -21,8 +22,10 @@ class LogsController extends CrudController {
   const VIEW_RECURSIVE = 1;
 
   public function index() {
-    $paginator = new Paginator(array('limit' => 100, 'order' => array('Log.TimeKey' => 'asc'),
-      'paramType' => 'querystring', 'recursive' => -1));
+    $settings = array('limit' => 100, 'order' => array('Log.TimeKey' => 'asc'), 'paramType' => 'querystring', 'recursive' => -1);
+    // logs/index/<Field>:<value> (master 7c466cee05)
+    if (count($this->route->named)) $settings['conditions'] = \ZM\Api\Filter::conditions($this->route->named, $this->model);
+    $paginator = new Paginator($settings);
     list($rows, $paging) = $paginator->paginate($this->model, $this->route->named, $this->request->query);
     return array('logs' => $rows, 'pagination' => $paging);
   }

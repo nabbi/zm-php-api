@@ -1244,6 +1244,79 @@
         }
       }
     },
+    "/encoder_templates/index/{filters}.json": {
+      "get": {
+        "operationId": "encoder_templates.index.filtered",
+        "tags": [
+          "Encoder Templates"
+        ],
+        "summary": "List encoder templates",
+        "x-zm-action": "EncoderTemplates::index",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "encoderTemplates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "EncoderTemplate": {
+                            "$ref": "#/components/schemas/EncoderTemplate"
+                          }
+                        },
+                        "required": [
+                          "EncoderTemplate"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "encoderTemplates"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `Invalid operator: <value>`; `Unknown filter field: <value>`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in, or not allowed: `API disabled for: <username>`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Filtered: ANDed with ?Encoder= (master dacc9725f5).",
+        "parameters": [
+          {
+            "name": "filters",
+            "in": "path",
+            "required": true,
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/encoder_templates/delete/{id}.json": {
       "post": {
         "operationId": "encoder_templates.delete.post",
@@ -6464,6 +6537,212 @@
         }
       }
     },
+    "/logs/index/{filters}.json": {
+      "get": {
+        "operationId": "logs.index.filtered",
+        "tags": [
+          "Logs"
+        ],
+        "summary": "List log entries",
+        "description": "Filtered: paged as logs.json, the filter in the count too (master 7c466cee05).\n\nNeeds: System View.",
+        "parameters": [
+          {
+            "name": "filters",
+            "in": "path",
+            "required": true,
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page to answer (from 1). A page past the last is a 404.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Rows per page (at most 100).",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "The field to sort by.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "description": "Sort order.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ],
+        "x-zm-action": "Logs::index",
+        "x-zm-permissions": [
+          "System View"
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "logs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "Log": {
+                            "$ref": "#/components/schemas/Log"
+                          }
+                        },
+                        "required": [
+                          "Log"
+                        ]
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "current": {
+                          "type": "integer"
+                        },
+                        "count": {
+                          "type": "integer"
+                        },
+                        "prevPage": {
+                          "type": "boolean"
+                        },
+                        "nextPage": {
+                          "type": "boolean"
+                        },
+                        "pageCount": {
+                          "type": "integer"
+                        },
+                        "order": {
+                          "type": "object",
+                          "properties": {
+                            "Log.TimeKey": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "Log.TimeKey"
+                          ]
+                        },
+                        "limit": {
+                          "type": "integer"
+                        },
+                        "options": {
+                          "type": "object",
+                          "properties": {
+                            "limit": {
+                              "type": "integer"
+                            },
+                            "conditions": {
+                              "type": "array"
+                            },
+                            "page": {
+                              "type": "integer"
+                            },
+                            "order": {
+                              "type": "object",
+                              "properties": {
+                                "Log.TimeKey": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "Log.TimeKey"
+                              ]
+                            },
+                            "sort": {
+                              "type": "string"
+                            },
+                            "direction": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "limit",
+                            "conditions"
+                          ]
+                        },
+                        "paramType": {
+                          "type": "string"
+                        },
+                        "queryScope": {
+                          "type": "null"
+                        }
+                      },
+                      "required": [
+                        "page",
+                        "current",
+                        "count",
+                        "prevPage",
+                        "nextPage",
+                        "pageCount",
+                        "order",
+                        "limit",
+                        "options",
+                        "paramType",
+                        "queryScope"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "logs",
+                    "pagination"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `Invalid operator: <value>`; `Unknown filter field: <value>`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in, or not allowed: `Insufficient Privileges`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/logs/delete/{id}.json": {
       "post": {
         "operationId": "logs.delete.post",
@@ -7098,6 +7377,79 @@
             }
           }
         }
+      }
+    },
+    "/manufacturers/index/{filters}.json": {
+      "get": {
+        "operationId": "manufacturers.index.filtered",
+        "tags": [
+          "Manufacturers"
+        ],
+        "summary": "List manufacturers",
+        "x-zm-action": "Manufacturers::index",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "manufacturers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "Manufacturer": {
+                            "$ref": "#/components/schemas/Manufacturer"
+                          }
+                        },
+                        "required": [
+                          "Manufacturer"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "manufacturers"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `Invalid operator: <value>`; `Unknown filter field: <value>`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in, or not allowed: `API disabled for: <username>`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Filtered: master dacc9725f5.",
+        "parameters": [
+          {
+            "name": "filters",
+            "in": "path",
+            "required": true,
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/manufacturers/delete/{id}.json": {
@@ -7772,6 +8124,83 @@
         }
       }
     },
+    "/models/index/{filters}.json": {
+      "get": {
+        "operationId": "models.index.filtered",
+        "tags": [
+          "Camera Models"
+        ],
+        "summary": "List camera models",
+        "x-zm-action": "CameraModels::index",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "models": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "CameraModel": {
+                            "$ref": "#/components/schemas/CameraModel"
+                          },
+                          "Manufacturer": {
+                            "$ref": "#/components/schemas/Manufacturer"
+                          }
+                        },
+                        "required": [
+                          "CameraModel",
+                          "Manufacturer"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "models"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `Invalid operator: <value>`; `Unknown filter field: <value>`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in, or not allowed: `API disabled for: <username>`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Filtered: also on the joined Manufacturer's columns (`Manufacturer.Name:Acme`); a bare field is the model's (master dacc9725f5, 007aff0529, ed7fa99931).",
+        "parameters": [
+          {
+            "name": "filters",
+            "in": "path",
+            "required": true,
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/models/delete/{id}.json": {
       "post": {
         "operationId": "models.delete.post",
@@ -8276,7 +8705,7 @@
           "Monitors"
         ],
         "summary": "List monitors",
-        "description": "The monitors the user may view, each with Manufacturer, CameraModel, Monitor_Status and Event_Summary. Name:value filters, including GroupId:<id> for the members of a group. Deleted monitors are left out unless a filter names Deleted (master 42a2345a88).",
+        "description": "The monitors the user may view, each with Manufacturer, CameraModel, Monitor_Status and Event_Summary. Name:value filters, including GroupId:<id> for the members of a group, as named arguments or, without any, query parameters (monitors.json?Enabled=1; master 764ecbdf0d; credentials, transport keys and keys not starting with a letter are not filters). Deleted monitors are left out unless a filter names Deleted (master 42a2345a88). sort=<Monitors column>&direction=asc|desc order the list, named or in the query string; any other sort or direction is a 400 (master 33b4c40368).",
         "x-zm-action": "Monitors::index",
         "responses": {
           "200": {
@@ -8325,7 +8754,7 @@
             }
           },
           "400": {
-            "description": "Bad request: `Invalid operator: <value>`; `Unknown filter field: <value>`",
+            "description": "Bad request: `Invalid operator: <value>`; `Unknown filter field: <value>`; `Unknown sort field`; `direction must be asc or desc`",
             "content": {
               "application/json": {
                 "schema": {
@@ -8344,7 +8773,29 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "A Monitors column to order by.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "description": "`asc` (the default) or `desc`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          }
+        ]
       },
       "post": {
         "operationId": "monitors.add",
@@ -9191,7 +9642,7 @@
           "Monitors"
         ],
         "summary": "List monitors",
-        "description": "The monitors the user may view, each with Manufacturer, CameraModel, Monitor_Status and Event_Summary. Name:value filters, including GroupId:<id> for the members of a group. Deleted monitors are left out unless a filter names Deleted (master 42a2345a88).",
+        "description": "The monitors the user may view, each with Manufacturer, CameraModel, Monitor_Status and Event_Summary. Name:value filters, including GroupId:<id> for the members of a group, as named arguments or, without any, query parameters (monitors.json?Enabled=1; master 764ecbdf0d; credentials, transport keys and keys not starting with a letter are not filters). Deleted monitors are left out unless a filter names Deleted (master 42a2345a88). sort=<Monitors column>&direction=asc|desc order the list, named or in the query string; any other sort or direction is a 400 (master 33b4c40368).",
         "parameters": [
           {
             "name": "filters",
@@ -9200,6 +9651,26 @@
             "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "A Monitors column to order by.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "description": "`asc` (the default) or `desc`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
             }
           }
         ],
@@ -9251,7 +9722,7 @@
             }
           },
           "400": {
-            "description": "Bad request: `Invalid operator: <value>`; `Unknown filter field: <value>`",
+            "description": "Bad request: `Invalid operator: <value>`; `Unknown filter field: <value>`; `Unknown sort field`; `direction must be asc or desc`",
             "content": {
               "application/json": {
                 "schema": {
@@ -11769,6 +12240,68 @@
         }
       }
     },
+    "/servers/index/{filters}.json": {
+      "get": {
+        "operationId": "servers.index.filtered",
+        "tags": [
+          "Servers"
+        ],
+        "summary": "List servers",
+        "x-zm-action": "Servers::index",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "servers": {
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "servers"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `Invalid operator: <value>`; `Unknown filter field: <value>`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in, or not allowed: `API disabled for: <username>`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Filtered: master 42837b5593.",
+        "parameters": [
+          {
+            "name": "filters",
+            "in": "path",
+            "required": true,
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/servers/delete/{id}.json": {
       "post": {
         "operationId": "servers.delete.post",
@@ -13296,6 +13829,82 @@
             }
           }
         }
+      }
+    },
+    "/states/index/{filters}.json": {
+      "get": {
+        "operationId": "states.index.filtered",
+        "tags": [
+          "States"
+        ],
+        "summary": "List states",
+        "description": "Filtered: master 42837b5593.\n\nNeeds: System View.",
+        "x-zm-action": "States::index",
+        "x-zm-permissions": [
+          "System View"
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "states": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "State": {
+                            "$ref": "#/components/schemas/State"
+                          }
+                        },
+                        "required": [
+                          "State"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "states"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `Invalid operator: <value>`; `Unknown filter field: <value>`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in, or not allowed: `API disabled for: <username>`; `Insufficient Privileges`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "filters",
+            "in": "path",
+            "required": true,
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/states/change/{command}.json": {
@@ -17168,6 +17777,79 @@
         }
       }
     },
+    "/zonepresets/index/{filters}.json": {
+      "get": {
+        "operationId": "zonepresets.index.filtered",
+        "tags": [
+          "Zone Presets"
+        ],
+        "summary": "List zone presets",
+        "x-zm-action": "ZonePresets::index",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "zonePresets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ZonePreset": {
+                            "$ref": "#/components/schemas/ZonePreset"
+                          }
+                        },
+                        "required": [
+                          "ZonePreset"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "zonePresets"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `Invalid operator: <value>`; `Unknown filter field: <value>`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in, or not allowed: `API disabled for: <username>`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Filtered: master 33b4c40368.",
+        "parameters": [
+          {
+            "name": "filters",
+            "in": "path",
+            "required": true,
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/zonepresets/delete/{id}.json": {
       "post": {
         "operationId": "zonepresets.delete.post",
@@ -17833,6 +18515,82 @@
             }
           }
         }
+      }
+    },
+    "/zones/index/{filters}.json": {
+      "get": {
+        "operationId": "zones.index.filtered",
+        "tags": [
+          "Zones"
+        ],
+        "summary": "List zones",
+        "description": "Filtered: ANDed with the viewable-monitor restriction; only the zone's own columns (master 33b4c40368).\n\nThe zones of the monitors the user may view.\n\nNeeds: Monitors View.",
+        "x-zm-action": "Zones::index",
+        "x-zm-permissions": [
+          "Monitors View"
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "zones": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "Zone": {
+                            "$ref": "#/components/schemas/Zone"
+                          }
+                        },
+                        "required": [
+                          "Zone"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "zones"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `Invalid operator: <value>`; `Unknown filter field: <value>`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in, or not allowed: `Insufficient Privileges`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "filters",
+            "in": "path",
+            "required": true,
+            "description": "One or more `/`-separated filters, each `Field:value` or `Field operator:value` (operators: `=`, `!=`, `<`, `<=`, `>`, `>=`, `LIKE`, `NOT LIKE`, `REGEXP`, `IN`, `IS`, `IS NOT`, `BETWEEN`), e.g. `MonitorId:1/StartDateTime >=:2026-01-01`. A field the model doesn't have is a 400.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/zones/delete/{id}.json": {

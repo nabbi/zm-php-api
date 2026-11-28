@@ -15,6 +15,16 @@ class CameraModelsController extends CrudController {
   const SINGULAR = 'model';
   const NOT_FOUND = 'Invalid model';
   const DELETE_FAILED = 'The model could not be deleted.';
+  /**
+   * camera_models/index/<Field>:<value>, also on the joined Manufacturer's
+   * columns (Manufacturer.Name); a bare Id or Name is the model's (master
+   * dacc9725f5, 007aff0529, ed7fa99931).
+   */
+  const FILTERABLE = true;
+
+  protected function filterOptions() {
+    return array('joined' => true);
+  }
 
   /** Monitors and MonitorPresets reference a model by foreign key (deleted monitors too). */
   protected function refuseDeleteInUse($id) {

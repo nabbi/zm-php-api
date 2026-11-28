@@ -8,6 +8,12 @@
 //     Monitor_Status, Event_Summary}, ...]}, only the monitors the user may view
 //   - monitors/<id>.json: {"monitor": {...}}, 404 for none, 401 when denied
 //   - editing needs edit rights on the monitor
+//   - index: without named arguments, the query string filters (?Enabled=1;
+//     master 764ecbdf0d), credentials, transport keys and keys not starting
+//     with a letter (?_=<time>) aside; an unknown one is a 400
+//   - index: sort=<Monitors column>&direction=asc|desc, named or in the query
+//     string, order it; any other sort is a 400 "Unknown sort field", any other
+//     direction a 400 "direction must be asc or desc" (master 33b4c40368)
 //
 // Run: php tests/php/test_api_monitors.php   (from the repo root)
 
@@ -93,5 +99,40 @@ echo "edit\n";
 $a = answered(api('PUT', 'monitors/1.json', 'viewer', array('Monitor' => array('Name' => 'porch'))));
 check('View only: 401, nothing written', array($a[0], count(array_filter($db->queries, function ($q) { return stripos($q[0], 'UPDATE') === 0; }))),
   array(401, 0));
+
+echo "index: query-string filters and sort\n";
+/** status, and the WHERE and ORDER BY of the statement listing the monitors (or the error message). */
+function listing($uri) {
+  global $db;
+  $db->queries = array();
+  list($status, $body) = answered(api('GET', $uri, 'viewer'));
+  foreach ($db->queries as $q) {
+    if (preg_match('/^SELECT .* FROM `Monitors` AS `Monitor`/', $q[0])) return array($status, strstr($q[0], ' WHERE '), $q[1]);
+  }
+  return array($status, isset($body['data']['message']) ? $body['data']['message'] : null);
+}
+check('?Enabled=1: a bound filter', listing('monitors.json?Enabled=1'),
+  array(200, ' WHERE (`Monitor`.`Enabled` = ?) AND (`Monitor`.`Deleted` = ?)', array('1', 0)));
+check('?Status=Connected: a joined column', listing('monitors.json?Status=Connected')[1],
+  ' WHERE (`Monitor_Status`.`Status` = ?) AND (`Monitor`.`Deleted` = ?)');
+check('?Deleted=1: deleted monitors are not left out', listing('monitors.json?Deleted=1')[1], ' WHERE `Monitor`.`Deleted` = ?');
+$now = time();
+$token = \Firebase\JWT\JWT::encode(array('iss' => 'ZoneMinder', 'iat' => $now, 'exp' => $now + 3600, 'user' => 'viewer', 'type' => 'access'),
+  ZM_AUTH_HASH_SECRET, 'HS256');
+check('a token in the query is no filter', listing("monitors.json?token=$token"), array(200, ' WHERE `Monitor`.`Deleted` = ?', array(0)));
+check('transport keys and ?_= are not filters', listing('monitors.json?stateful=1&url=z&ext=json&_=123&0=1'),
+  array(200, ' WHERE `Monitor`.`Deleted` = ?', array(0)));
+check('?NoSuchField=1: 400', listing('monitors.json?NoSuchField=1'), array(400, 'Unknown filter field: NoSuchField'));
+check('named arguments win over the query string', listing('monitors/index/Name:front.json?Enabled=1')[1],
+  ' WHERE (`Monitor`.`Name` = ?) AND (`Monitor`.`Deleted` = ?)');
+check('?sort=Name&direction=desc', listing('monitors.json?sort=Name&direction=desc')[1],
+  ' WHERE `Monitor`.`Deleted` = ? ORDER BY `Monitor`.`Name` DESC');
+check('sort:Width named, asc by default', listing('monitors/index/sort:Width.json')[1],
+  ' WHERE `Monitor`.`Deleted` = ? ORDER BY `Monitor`.`Width` ASC');
+check('?sort=Nope: 400', listing('monitors.json?sort=Nope'), array(400, 'Unknown sort field'));
+check('?sort=Status (a joined column): 400', listing('monitors.json?sort=Status'), array(400, 'Unknown sort field'));
+check('?sort[]=Name: 400', listing('monitors.json?sort[]=Name'), array(400, 'Unknown sort field'));
+check('?sort=Name&direction=sideways: 400', listing('monitors.json?sort=Name&direction=sideways'), array(400, 'direction must be asc or desc'));
+check('?sort=Name&direction[]=asc: 400', listing('monitors.json?sort=Name&direction[]=asc'), array(400, 'direction must be asc or desc'));
 
 done();

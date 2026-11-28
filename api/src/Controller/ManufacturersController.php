@@ -16,6 +16,8 @@ class ManufacturersController extends CrudController {
   const SINGULAR = 'manufacturer';
   const NOT_FOUND = 'Invalid manufacturer';
   const DELETE_FAILED = 'The manufacturer could not be deleted.';
+  /** manufacturers/index/<Field>:<value> (master dacc9725f5) */
+  const FILTERABLE = true;
 
   /** Monitors and MonitorPresets reference a manufacturer and its models by foreign key (deleted monitors too). */
   protected function refuseDeleteInUse($id) {

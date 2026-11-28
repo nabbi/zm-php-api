@@ -74,7 +74,8 @@ class FramesController extends Controller {
 
   /**
    * Change the columns other than EventId and FrameId: {"message": "Saved"};
-   * 400 "No fields to save" without any, or for a request that isn't a POST or PUT.
+   * 400 "No fields to save" without any, or for a request that isn't a POST or PUT;
+   * 400 {"message": the errors by field} for a value its column or rule refuses.
    */
   public function edit($eventId = null, $frameId = null) {
     $frame = $this->requireFrameEdit($eventId, $frameId);
@@ -84,6 +85,8 @@ class FramesController extends Controller {
     if (!count($columns)) {
       return Response::data(array('message' => 'No fields to save'), $this->request->format, 400);
     }
+    // Checked as an add's are, so a value the column refuses is a 400, not a 500 (master 7397e5f59).
+    if (!$this->model->validates($columns, true)) return $this->saveFailed($this->model->validationErrors, array());
     $schema = $this->model->schema();
     $set = array();
     $params = array();

@@ -4834,7 +4834,7 @@
             }
           },
           "400": {
-            "description": "No column to change: `{\"message\": \"No fields to save\"}`; not a POST or PUT: `Invalid method. Should be post or put`",
+            "description": "No column to change: `{\"message\": \"No fields to save\"}`; a value its column or rule refuses: `{\"message\": {field: [errors]}}` (master 7397e5f59); not a POST or PUT: `Invalid method. Should be post or put`",
             "content": {
               "application/json": {
                 "schema": {
@@ -4843,7 +4843,21 @@
                       "type": "object",
                       "properties": {
                         "message": {
-                          "type": "string"
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "object",
+                              "description": "{field: [messages]}",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          ]
                         }
                       },
                       "required": [

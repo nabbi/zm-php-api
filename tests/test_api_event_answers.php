@@ -12,7 +12,8 @@
 //   - edit: {"message": "Saved"} (event_data also "event_data": the row); a
 //     failed save 400 with the errors; a GET is refused: 405 (frames: 400
 //     "Invalid method. Should be post or put"), not answered with the row;
-//     a frame edit with no field 400 "No fields to save"
+//     a frame edit with no field 400 "No fields to save"; a frame edit checks
+//     the values first, as an add does (master 7397e5f59, #8474)
 //   - delete: {"message": "Deleted"}, 500 when the row is still there; an
 //     archived event 400 (master 35b7d67921)
 //
@@ -117,6 +118,13 @@ check('add, a Score that is no number: 400 with the field errors', array($a[0], 
 check('add by GET: 400', errorMessage(answered(api('GET', 'frames/add.json', 'admin'))), array(400, 'Invalid method. Should be post'));
 check('edit: Saved', answered(api('PUT', 'frames/edit/1/2.json', 'admin', array('Frame' => array('Score' => 5)))),
   array(200, array('message' => 'Saved')));
+foreach (array('x' => 'no number', '70000' => 'out of range') as $score => $label) {
+  $db->queries = array();
+  $a = answered(api('PUT', 'frames/edit/1/2.json', 'admin', array('Frame' => array('Score' => $score))));
+  $updates = array_filter($db->queries, function ($q) { return strpos($q[0], 'UPDATE `Frames`') === 0; });
+  check("edit, a Score $label: 400 with the field errors, nothing written (master 7397e5f59, #8474)",
+    array($a[0], fieldErrors($a), keys($a), count($updates)), array(400, array('Score'), array('message'), 0));
+}
 check('edit without a field: 400', answered(api('PUT', 'frames/edit/1/2.json', 'admin', array('Frame' => array('FrameId' => 9)))),
   array(400, array('message' => 'No fields to save')));
 check('edit by GET: 400', errorMessage(answered(api('GET', 'frames/edit/1/2.json', 'admin'))),

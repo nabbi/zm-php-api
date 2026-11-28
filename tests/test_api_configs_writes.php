@@ -24,6 +24,8 @@ $rows = array(
   'ZM_PATH_WEB' => array('Id' => 3, 'Name' => 'ZM_PATH_WEB', 'Value' => '/var/www', 'Private' => 0, 'System' => 1, 'Readonly' => 0),
   'ZM_DYN_DB_VERSION' => array('Id' => 4, 'Name' => 'ZM_DYN_DB_VERSION', 'Value' => '1.39.0', 'Private' => 0, 'System' => 0, 'Readonly' => 1),
 );
+// Config.Name compares as the database's collation does: case and trailing spaces ignored.
+function cfgKey($name) { return strtoupper(rtrim((string)$name, ' ')); }
 $db = new FakeDb();
 $db->table('Config', array('Id' => 'smallint(5) unsigned', 'Name' => 'varchar(32)', 'Value' => 'text',
     'Private' => 'tinyint(3) unsigned', 'System' => 'tinyint(3) unsigned', 'Readonly' => 'tinyint(3) unsigned'))
@@ -33,17 +35,20 @@ $db->table('Config', array('Id' => 'smallint(5) unsigned', 'Name' => 'varchar(32
   ->on('/FROM `(Monitors|Groups)_Permissions`/', array())
   ->on('/Sessions/', array())
   ->on('/^SELECT COUNT\(\*\) FROM `Config` WHERE `Name` = \?/', function ($sql, $p) use ($rows) {
-    return array(array('COUNT(*)' => isset($rows[$p[0]]) ? 1 : 0));
+    return array(array('COUNT(*)' => isset($rows[cfgKey($p[0])]) ? 1 : 0));
+  })
+  ->on('/^SELECT `Name` FROM `Config` WHERE `Name` = \?/', function ($sql, $p) use ($rows) {
+    return isset($rows[cfgKey($p[0])]) ? array(array('Name' => $rows[cfgKey($p[0])]['Name'])) : array();
   })
   ->on('/^SELECT `Name` FROM `Config` WHERE `Id` = \?/', array())
   // The stored row the Value rule looks at (these options have no Type: not checked)
   ->on('/^SELECT \* FROM `Config` WHERE `Name` = \?/', function ($sql, $p) use ($rows) {
-    return isset($rows[$p[0]]) ? array($rows[$p[0]]) : array();
+    return isset($rows[cfgKey($p[0])]) ? array($rows[cfgKey($p[0])]) : array();
   })
   ->on('/FROM `Config` AS `Config`/', function ($sql, $p) use ($rows) {
-    if (!isset($rows[$p[0]])) return array();
+    if (!isset($rows[cfgKey($p[0])])) return array();
     $row = array();
-    foreach ($rows[$p[0]] as $k => $v) $row["Config.$k"] = $v;
+    foreach ($rows[cfgKey($p[0])] as $k => $v) $row["Config.$k"] = $v;
     return array($row);
   })
   ->on('/^(UPDATE|DELETE|INSERT)/', array());
@@ -86,6 +91,16 @@ foreach ($tooShort as $what => $form) {
     array(400, 'ZM_AUTH_HASH_SECRET must be at least 32 characters long'));
   check("$what: nothing written", writes($db), array());
 }
+foreach (array('zm_auth_hash_secret', 'ZM_AUTH_HASH_SECRET%20') as $spelling) {
+  $db->queries = array();
+  $a = answered(api('PUT', "configs/edit/$spelling.json", 'sysedit', array('Config' => array('Value' => 'short'))));
+  check("the secret spelt $spelling: 400", $a[0], 400);
+  check("the secret spelt $spelling: nothing written", writes($db), array());
+}
+$db->queries = array();
+check('a System option in lower case: 403', failure(answered(api('PUT', 'configs/edit/zm_path_web.json', 'sysedit',
+  array('Config' => array('Value' => '/x'))))), array(403, 'Cannot edit a system Config entry. Must be changed in /etc/zm/zm.conf'));
+check('nothing written', writes($db), array());
 $db->queries = array();
 $a = answered(apiJson('PUT', 'configs/edit/ZM_AUTH_HASH_SECRET.json', 'sysedit', '{"Value":"short"}'));
 check('a bare Value in a JSON body: 400', $a[0], 400);

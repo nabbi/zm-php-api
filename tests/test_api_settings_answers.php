@@ -41,6 +41,9 @@ $db->table('Config', array('Id' => 'smallint(5) unsigned', 'Name' => 'varchar(32
     return array(array('COUNT(*)' => $p[0] == 'ZM_X' ? 1 : 0));
   })
   ->on('/^SELECT `Name` FROM `Config` WHERE `Id` = \?/', array())
+  ->on('/^SELECT `Name` FROM `Config` WHERE `Name` = \?/', function ($sql, $p) {
+    return $p[0] === 'ZM_X' ? array(array('Name' => 'ZM_X')) : array();
+  })
   ->on('/FROM `Config` AS `Config`/', array(array('Config.Id' => 9, 'Config.Name' => 'ZM_X', 'Config.Value' => 'a',
     'Config.Private' => 0, 'Config.System' => 0, 'Config.Readonly' => 0)))
   ->on('/^SELECT COUNT\(\*\) FROM `Notifications` WHERE `Id` = \?/', function ($sql, $p) {

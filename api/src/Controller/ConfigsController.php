@@ -144,7 +144,10 @@ class ConfigsController extends Controller {
   }
 
   /**
-   * The Name of the option addressed as $id: its Name, or its numeric Id.
+   * The stored Name of the option addressed as $id: its Name, or its numeric Id.
+   * The stored spelling, not the URL's: Config.Name compares without case or
+   * trailing spaces, and the checks on a name (the auth hash secret's length)
+   * must see the option the write will reach.
    * @throws NotFoundException when there is no such row
    */
   private function resolve($id) {
@@ -152,8 +155,9 @@ class ConfigsController extends Controller {
       $name = Db::value('SELECT `Name` FROM `Config` WHERE `Id` = ?', array((int)$id));
       if ($name !== null) return $name;
     }
-    if (!$this->model->exists($id)) throw new NotFoundException('Invalid config');
-    return $id;
+    $name = ($id === null or is_array($id)) ? null : Db::value('SELECT `Name` FROM `Config` WHERE `Name` = ?', array($id));
+    if ($name === null or $name === false) throw new NotFoundException('Invalid config');
+    return $name;
   }
 
   /** Whether find() conditions (as Filter::conditions() writes them) test Config.Value. */

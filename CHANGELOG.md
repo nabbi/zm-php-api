@@ -42,6 +42,8 @@ rule; `docs/compatibility.md` lists every difference.
   SOUNDS LIKE and NOT IN are a 400 (66534da715).
 - Events index: an event without a stored MaxScoreFrameId gets the FrameId
   of its highest scoring frame, as view does (c9de8488d5).
+- Controls: index and view need System View or Control View, as on master,
+  so PTZ clients can read a monitor's control definition.
 
 ## 2.0.0-rc.1 (2026-11-08)
 

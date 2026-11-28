@@ -52,7 +52,7 @@
     },
     {
       "name": "Controls",
-      "description": "/controls: PTZ control definitions, read-only. They are edited under Options, so reading them needs System=View."
+      "description": "/controls: PTZ control definitions, read-only. They are edited under Options, but a PTZ client builds its command from the monitor's control definition and the web UI lets anyone who can control a monitor read it, so reading them needs System=View or Control=View, as on master."
     },
     {
       "name": "Encoder Templates",
@@ -962,10 +962,10 @@
           "Controls"
         ],
         "summary": "List controls",
-        "description": "Needs: System View.",
+        "description": "Needs: System View or Control View (master: a PTZ client reads the monitor's control definition).",
         "x-zm-action": "Controls::index",
         "x-zm-permissions": [
-          "System View"
+          "System View or Control View"
         ],
         "responses": {
           "200": {
@@ -1017,7 +1017,7 @@
           "Controls"
         ],
         "summary": "View one control",
-        "description": "Needs: System View.",
+        "description": "Needs: System View or Control View (master: a PTZ client reads the monitor's control definition).",
         "parameters": [
           {
             "name": "id",
@@ -1031,7 +1031,7 @@
         ],
         "x-zm-action": "Controls::view",
         "x-zm-permissions": [
-          "System View"
+          "System View or Control View"
         ],
         "responses": {
           "200": {

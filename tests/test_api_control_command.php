@@ -54,7 +54,8 @@ $control = array('Id' => 7, 'Name' => 'ptz', 'Type' => 'Ffmpeg', 'Protocol' => '
   'MinTiltSpeed' => 1, 'MaxTiltSpeed' => 100, 'HasPresets' => 1, 'NumPresets' => 10, 'HasHomePreset' => 1, 'CanZoom' => 0,
   'CanFocus' => 0, 'CanIris' => 0, 'CanWhite' => 0, 'CanGain' => 0);
 $db = new FakeDb();
-$db->on('/FROM Users WHERE Enabled=1 AND Username=\?/', function ($sql, $p) use ($users) {
+$db->table('Controls', array_map(function ($v) { return is_int($v) ? 'int(10)' : 'varchar(64)'; }, $control))
+  ->on('/FROM Users WHERE Enabled=1 AND Username=\?/', function ($sql, $p) use ($users) {
     return isset($users[$p[0]]) ? array($users[$p[0]]) : array();
   })
   ->on('/FROM `Monitors_Permissions` WHERE/', function ($sql, $p) use ($users) {
@@ -131,5 +132,13 @@ foreach (array('xge' => 'fast', 'yge' => '1;2', 'x' => '-1', 'y' => '1.5', 'scal
     array('control' => 'moveMap', 'x' => '1', 'y' => '1', $name => $value)), array(400, "Invalid $name", array()));
 }
 check('a monitor id that is not a number: not routed here', control('controls/command/x.json', 'operator', array('control' => 'wake'))[0], 400);
+
+echo "reading control definitions (master ControlsController::beforeFilter)\n";
+// System View or Control View: a PTZ client builds its command from the
+// monitor's control definition, as the web UI lets a Control viewer do.
+foreach (array('operator' => 200, 'admin' => 200, 'system' => 200, 'watcher' => 401) as $who => $status) {
+  check("controls index as $who: $status", answered(api('GET', 'controls.json', $who))[0], $status);
+  check("controls/7 as $who: $status", answered(api('GET', 'controls/7.json', $who))[0], $status);
+}
 
 done();

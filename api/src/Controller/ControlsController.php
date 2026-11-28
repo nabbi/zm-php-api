@@ -7,7 +7,10 @@ use ZM\Api\Http\Response;
 
 /**
  * /controls: PTZ control definitions, read-only. They are edited under Options,
- * so reading them needs System=View.
+ * but a PTZ client builds its command from the monitor's control definition and
+ * the web UI lets anyone who can control a monitor read it, so reading them
+ * needs System=View or Control=View, as on master. The table holds only the
+ * protocol and its capabilities; the camera's address is the monitor's.
  *
  * controls/command/<monitor id>, also monitors/<id>/control (POST): sends a PTZ
  * command to a controllable monitor, as web/ajax/control.php does (master
@@ -19,7 +22,6 @@ class ControlsController extends ReadController {
   const PLURAL = 'controls';
   const SINGULAR = 'control';
   const NOT_FOUND = 'Invalid control';
-  const VIEW_PERMISSION = array('System', 'View');
   const VIEW_RECURSIVE = -1;
 
   /** The request parameters web/ajax/control.php passes to buildControlCommand(). */
@@ -35,13 +37,13 @@ class ControlsController extends ReadController {
   const MAP_COMMANDS = array('moveMap', 'movePseudoMap', 'moveConMap');
 
   public function beforeFilter() {
+    parent::beforeFilter();
     if (strcasecmp($this->route->action, 'command') === 0) {
-      // Driving a camera is Control, not System; the definitions stay System.
-      Controller::beforeFilter();
+      // Driving a camera is Control, not System.
       $this->requirePermission('Control', 'View');
       return;
     }
-    parent::beforeFilter();
+    if (!$this->hasPermission('System', 'View')) $this->requirePermission('Control', 'View');
   }
 
   /**

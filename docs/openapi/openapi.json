@@ -16006,7 +16006,7 @@
           "Tags"
         ],
         "summary": "Add a tag",
-        "description": "Needs: Events View, Events Edit.",
+        "description": "A tag needs a Name (master 8a107cfef).\n\nNeeds: Events View, Events Edit.",
         "x-zm-action": "Tags::add",
         "x-zm-permissions": [
           "Events View",

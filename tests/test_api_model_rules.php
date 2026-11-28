@@ -24,7 +24,8 @@
 //     ManufacturerId/ModelId name rows; an Ffmpeg Path has a protocol, unless
 //     unchanged; Device and Path checked against the stored Type when the edit
 //     sends none (7ed5e0be24, f7e16bdaa7, 5ceb737be9, 23b5a538f0, fe1c0c12e5)
-//   - Tag: Name unique ignoring case; a tag keeps its own name (d57c35e514)
+//   - Tag: Name unique ignoring case; a tag keeps its own name (d57c35e514); an add
+//     needs a Name, blank or left out (#8472)
 //   - State: reserved names refused, Definition required on add (1d8abd49f4, d0531a5072)
 //   - Zone: Coords required on add, 3+ x,y points; a Percent zone's Coords
 //     written with decimals (the stored Units on an edit without Units);
@@ -279,6 +280,10 @@ echo "Tag\n";
 $tagDup = 'A tag with that name already exists';
 check('add, a Name in another case', errors(Model\Tag::class, array('Name' => 'CAR')), array('Name' => array($tagDup)));
 check('add', errors(Model\Tag::class, array('Name' => 'Bus')), 'saved');
+$tagName = 'A tag needs a name';
+check('add without a Name (master 8a107cfef, #8472)', errors(Model\Tag::class, array('CreatedBy' => 1)), array('Name' => array($tagName)));
+check('add with a blank Name', errors(Model\Tag::class, array('Name' => '')), array('Name' => array($tagName)));
+check('edit without a Name', errors(Model\Tag::class, array('CreatedBy' => 1), 1), 'saved');
 check('edit keeping its own Name, though another differs only in case', errors(Model\Tag::class, array('Name' => 'Car'), 1), 'saved');
 check('edit to another case of another tag', errors(Model\Tag::class, array('Name' => 'cAR'), 1), array('Name' => array($tagDup)));
 

@@ -14,7 +14,8 @@ class Tag extends Model {
   );
   protected $validate = array(
     'Name' => array(
-      'notBlank' => array('rule' => 'notBlank'),
+      // An add needs one (master 8a107cfef, #8472).
+      'notBlank' => array('rule' => 'notBlank', 'required' => true, 'message' => 'A tag needs a name'),
       'unique' => array('rule' => 'uniqueIgnoringCase', 'message' => 'A tag with that name already exists'),
     ),
     'Id' => array(array('rule' => 'numeric')),

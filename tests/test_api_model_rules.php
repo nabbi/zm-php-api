@@ -24,6 +24,12 @@
 //     ManufacturerId/ModelId name rows; an Ffmpeg Path has a protocol, unless
 //     unchanged; Device and Path checked against the stored Type when the edit
 //     sends none (7ed5e0be24, f7e16bdaa7, 5ceb737be9, 23b5a538f0, fe1c0c12e5)
+//   - Tag: Name unique ignoring case; a tag keeps its own name (d57c35e514)
+//   - State: reserved names refused, Definition required on add (1d8abd49f4, d0531a5072)
+//   - Zone: Coords required on add, 3+ x,y points; a Percent zone's Coords
+//     written with decimals (the stored Units on an edit without Units);
+//     NumCoords and Area follow Coords; pixel thresholds over 100 become a
+//     percentage of the zone (d0531a5072, 462409ce1a, e0e2eb1ff7, 33b4c40368, bdfabb22ff)
 //
 // Run: tests/run.sh test_api_model_rules.php
 
@@ -264,5 +270,48 @@ check('edit a Local monitor, no Type sent, a Device that is no /dev/ path', erro
   array('Device' => array($dev)));
 check('edit a Local monitor to Ffmpeg with that Device', errors(Model\Monitor::class, array('Type' => 'Ffmpeg', 'Device' => 'rtsp://x'), 1), 'saved');
 check('edit an Ffmpeg monitor, no Type sent, any Device', errors(Model\Monitor::class, array('Device' => 'rtsp://x'), 2), 'saved');
+
+echo "Tag\n";
+$tagDup = 'A tag with that name already exists';
+check('add, a Name in another case', errors(Model\Tag::class, array('Name' => 'CAR')), array('Name' => array($tagDup)));
+check('add', errors(Model\Tag::class, array('Name' => 'Bus')), 'saved');
+check('edit keeping its own Name, though another differs only in case', errors(Model\Tag::class, array('Name' => 'Car'), 1), 'saved');
+check('edit to another case of another tag', errors(Model\Tag::class, array('Name' => 'cAR'), 1), array('Name' => array($tagDup)));
+
+echo "State\n";
+foreach (array('start', 'stop', 'restart', 'status', 'logrot', 'version') as $n) {
+  check("add, Name $n", errors(Model\State::class, array('Name' => $n, 'Definition' => '')),
+    array('Name' => array('A run state cannot be named start, stop, restart, status, logrot or version')));
+}
+check('add, Name started', errors(Model\State::class, array('Name' => 'started', 'Definition' => '')), 'saved');
+check('add without Definition', errors(Model\State::class, array('Name' => 'night')), array('Definition' => array('A state needs a Definition')));
+check('edit without Definition', errors(Model\State::class, array('Name' => 'night'), 1), 'saved');
+
+echo "Zone\n";
+$square = '0,0 50,0 50,50 0,50';
+check('add without Coords', errors(Model\Zone::class, array('MonitorId' => 2, 'Name' => 'z')),
+  array('Coords' => array('Zone Coords must be specified for creation')));
+foreach (array('0,0 1,1', '0,0 1,1 x,2', '0,0;1,1;2,2', '0,0 1,1 2,2,') as $c) {
+  check('add, Coords '.json_encode($c), errors(Model\Zone::class, array('MonitorId' => 2, 'Name' => 'z', 'Coords' => $c)),
+    array('Coords' => array('Zone Coords must be at least 3 points written x,y x,y x,y')));
+}
+check('add Percent (the default): Coords written with decimals, NumCoords and Area set',
+  saving(Model\Zone::class, array('MonitorId' => 2, 'Name' => 'z', 'Coords' => $square)),
+  array('MonitorId' => 2, 'Name' => 'z', 'Coords' => '0.00,0.00 50.00,0.00 50.00,50.00 0.00,50.00', 'NumCoords' => 4, 'Area' => 2500.0));
+check('add Pixels: Coords as sent',
+  saving(Model\Zone::class, array('MonitorId' => 2, 'Name' => 'z', 'Units' => 'Pixels', 'Coords' => '0,0 10,0 10,10')),
+  array('MonitorId' => 2, 'Name' => 'z', 'Units' => 'Pixels', 'Coords' => '0,0 10,0 10,10', 'NumCoords' => 3, 'Area' => 50.0));
+check('edit a Percent zone, Coords only: written with decimals',
+  saving(Model\Zone::class, array('Coords' => '0,0 10,0 10,10'), 1),
+  array('Coords' => '0.00,0.00 10.00,0.00 10.00,10.00', 'NumCoords' => 3, 'Area' => 50.0));
+check('edit a Pixels zone, Coords only: as sent',
+  saving(Model\Zone::class, array('Coords' => '0,0 20,0 20,20'), 2), array('Coords' => '0,0 20,0 20,20', 'NumCoords' => 3, 'Area' => 200.0));
+// Zone 1 is 2500/10000 of monitor 2's 1000x1000: 250000 pixels.
+check('edit a Percent zone, a pixel threshold over 100: a percentage of the stored zone',
+  saving(Model\Zone::class, array('MinAlarmPixels' => 25000, 'MaxAlarmPixels' => 50), 1), array('MinAlarmPixels' => 10.0, 'MaxAlarmPixels' => 50));
+check('add Percent, thresholds over 100 measured on the new Coords',
+  saving(Model\Zone::class, array('MonitorId' => 2, 'Name' => 'z', 'Coords' => $square, 'MinBlobPixels' => 2500000)),
+  array('MonitorId' => 2, 'Name' => 'z', 'Coords' => '0.00,0.00 50.00,0.00 50.00,50.00 0.00,50.00', 'MinBlobPixels' => 100, 'NumCoords' => 4, 'Area' => 2500.0));
+check('edit a Pixels zone, a threshold over 100: kept', saving(Model\Zone::class, array('MinAlarmPixels' => 400), 2), array('MinAlarmPixels' => 400));
 
 done();

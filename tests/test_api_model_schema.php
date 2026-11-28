@@ -210,7 +210,7 @@ $monitor = new \ZM\Api\Model\Monitor();
 check('Monitor Device as a list (Local): a field error', array($monitor->save(array('Monitor' => array('Name' => 'm', 'Type' => 'Local',
   'Device' => array('/dev/video0')))), $monitor->validationErrors), array(false, array('Device' => array('Device must be a single value'))));
 $state = new \ZM\Api\Model\State();
-$r = thrown(function () use ($state, &$ok) { $ok = $state->save(array('State' => array('Name' => array('a' => array('b'))))); });
+$r = thrown(function () use ($state, &$ok) { $ok = $state->save(array('State' => array('Name' => array('a' => array('b')), 'Definition' => ''))); });
 check('State Name nested: no exception', $r, 'no exception');
 check('State Name nested: a field error', $state->validationErrors, array('Name' => array('Name must be a single value')));
 

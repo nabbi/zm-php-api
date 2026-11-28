@@ -29,7 +29,7 @@ $db = new FakeDb();
 $db->table('Monitors', array('Id' => 'int(10) unsigned', 'Name' => 'varchar(64)',
     'Type' => "enum('Local','Remote','File','Ffmpeg','WebSite')", 'Capturing' => "enum('None','Always')",
     'Deleted' => 'tinyint(1)', 'ServerId' => 'int(10) unsigned', 'Controllable' => 'tinyint(1)', 'Device' => 'tinytext'))
-  ->table('Zones', array('Id' => 'int(10) unsigned', 'MonitorId' => 'int(10) unsigned', 'Name' => 'varchar(64)'))
+  ->table('Zones', array('Id' => 'int(10) unsigned', 'MonitorId' => 'int(10) unsigned', 'Name' => 'varchar(64)', 'Coords' => 'text'))
   ->on('/FROM Users WHERE Enabled=1 AND Username=\?/', function ($sql, $p) use ($users) {
     return isset($users[$p[0]]) ? array($users[$p[0]]) : array();
   })
@@ -77,7 +77,7 @@ check('delete that fails: 500', errorMessage(answered(api('DELETE', 'monitors/1.
   array(500, 'An Internal Error Has Occurred.'));
 
 echo "zones\n";
-$a = answered(api('POST', 'zones.json', 'admin', array('Zone' => array('MonitorId' => 1, 'Name' => $long))));
+$a = answered(api('POST', 'zones.json', 'admin', array('Zone' => array('MonitorId' => 1, 'Name' => $long, 'Coords' => '0,0 1,0 1,1'))));
 check('add, a Name too long: 400 with the field errors and zone false',
   array($a[0], fieldErrors($a), $a[1]['zone'] ?? null), array(400, array('Name'), false));
 $a = answered(api('PUT', 'zones/5.json', 'admin', array('Zone' => array('Name' => $long))));

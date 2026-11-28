@@ -14,9 +14,20 @@ class Tag extends Model {
   );
   protected $validate = array(
     'Name' => array(
-      array('rule' => 'notBlank'),
-      array('rule' => 'isUnique', 'message' => 'A tag with this name already exists'),
+      'notBlank' => array('rule' => 'notBlank'),
+      'unique' => array('rule' => 'uniqueIgnoringCase', 'message' => 'A tag with that name already exists'),
     ),
     'Id' => array(array('rule' => 'numeric')),
   );
+
+  /**
+   * No other tag has the name in any case (Tags.Name is utf8mb4_bin, so isUnique
+   * would tell Car from car); a tag keeps its own name (master d57c35e514).
+   */
+  protected function uniqueIgnoringCase($name) {
+    $stored = $this->storedRow();
+    if ($this->id !== null and isset($stored['Name']) and $stored['Name'] === $name) return true;
+    return \ZM\Api\Db\Db::value('SELECT COUNT(*) FROM `Tags` WHERE LOWER(`Name`) = LOWER(?) AND `Id` != ?',
+      array($name, $this->id !== null ? $this->id : 0)) == 0;
+  }
 }

@@ -42,6 +42,8 @@ defined('ZM_OPT_USE_GOOG_RECAPTCHA') or define('ZM_OPT_USE_GOOG_RECAPTCHA', fals
 defined('ZM_PATH_MAP') or define('ZM_PATH_MAP', '/dev/shm');
 defined('ZM_PATH_SOCKS') or define('ZM_PATH_SOCKS', '/run/zm');
 defined('ZM_USER_SELF_EDIT') or define('ZM_USER_SELF_EDIT', false);
+defined('RATE_BASE') or define('RATE_BASE', 100);
+defined('SCALE_BASE') or define('SCALE_BASE', 100);
 // 1.38: database.php connects when included, with these. SQLite needs no server;
 // it opens a file named after the rest of the DSN in the current directory
 // (run.sh's scratch copy), and the tests then use FakeDb (useDb()). Master's

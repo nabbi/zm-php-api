@@ -3664,6 +3664,165 @@
         }
       }
     },
+    "/events/video/{id}.json": {
+      "post": {
+        "operationId": "events.video",
+        "tags": [
+          "Events"
+        ],
+        "summary": "Generate an event video",
+        "description": "Renders the event to a video file with zmvideo.pl, as the event view's Video page does (master 9459d91fa0), and answers the file's path. Viewing the event (its monitor too) is enough, as on that page. The values are checked against zmvideo.pl's ranges and the page's choices; master takes any transform of `[\\w=]*`, which reaches ffmpeg's -vf.\n\nNeeds: Events View.",
+        "x-zm-action": "Events::video",
+        "x-zm-permissions": [
+          "Events View"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The event's id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Form fields or a JSON object.",
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "videoFormat": {
+                    "type": "string",
+                    "description": "One of ZM_FFMPEG_FORMATS (without the * markers)"
+                  },
+                  "rate": {
+                    "type": "string",
+                    "description": "Rate over 100 (100 is real time), 25 to 10000"
+                  },
+                  "scale": {
+                    "type": "string",
+                    "description": "Scale over 100 (100 is 1x), 25 to 400; or WxH, each up to 7680"
+                  },
+                  "transform": {
+                    "enum": [
+                      "",
+                      "hue=s=0"
+                    ]
+                  },
+                  "overwrite": {
+                    "type": "string",
+                    "description": "Non-empty to render again over an existing file"
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "videoFormat": {
+                    "type": "string",
+                    "description": "One of ZM_FFMPEG_FORMATS (without the * markers)"
+                  },
+                  "rate": {
+                    "type": "string",
+                    "description": "Rate over 100 (100 is real time), 25 to 10000"
+                  },
+                  "scale": {
+                    "type": "string",
+                    "description": "Scale over 100 (100 is 1x), 25 to 400; or WxH, each up to 7680"
+                  },
+                  "transform": {
+                    "enum": [
+                      "",
+                      "hue=s=0"
+                    ]
+                  },
+                  "overwrite": {
+                    "type": "string",
+                    "description": "Non-empty to render again over an existing file"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "video": {
+                      "type": "string",
+                      "description": "The video file's path"
+                    }
+                  },
+                  "required": [
+                    "video"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request: `Video generation is turned off (ZM_OPT_FFMPEG)`; `videoFormat must be one of: ...`; `rate must be a whole number from 25 to 10000`; `scale must be a whole number from 25 to 400, or WxH`; `Invalid transform`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not logged in, or not allowed: `Insufficient Privileges`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found: `Invalid event`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Not a POST: `Method Not Allowed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "zmvideo.pl failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/events/{id}.json": {
       "get": {
         "operationId": "events.view",

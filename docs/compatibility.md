@@ -35,6 +35,8 @@ master, so where 1.38's CakePHP API differs from master's, it follows master:
 | `monitors/alarm/.../command:on` with `cause=` | cause dropped, the event says "Forced Web" | the same: 1.38's zmu has no `--cause`, so it isn't passed (`Compat::zmuTakesCause()`). With a zmu that has it, the filtered cause is recorded |
 | `tags` add, edit, delete | 500 | they work, as on master |
 | `PUT configs/edit/ZM_AUTH_HASH_SECRET` with a Value shorter than 32 characters, or the shipped default | saved (1.38's php-jwt 5 takes any key) | 400, as on master (`Compat::authHashSecretValid()`), so the secret still works after an upgrade |
+| `events/video/<id>`, `events/archiveBulk`, `tags/assign`, `tags/unassign` | 404 (no such action) | they work, as on master: 1.38 has what they use (`ZM\Event::createVideo()`, the `Events_Tags` table) |
+| `tags` index | no `Events` count in each tag | each tag's `Events`, as on master |
 
 The contract suite on 1.38 (see `testing.md`) differs from stock 1.38 in exactly
 these rows, and each answer equals master's.

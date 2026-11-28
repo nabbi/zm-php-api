@@ -287,6 +287,57 @@ class EventsController extends Controller {
     return array('changed' => $changed, 'refused' => $refused);
   }
 
+  /** The transforms the event view's Video page offers: none, grayscale. */
+  const VIDEO_TRANSFORMS = array('', 'hue=s=0');
+
+  /**
+   * events/video/<id> (POST videoFormat, rate, scale[, transform, overwrite]):
+   * renders the event to a video file with zmvideo.pl (ZM\Event::createVideo()),
+   * as the event view's Video page does (master 9459d91fa0). {"video": the file}
+   * Viewing the event is enough, as on that page.
+   *  - videoFormat: one of ZM_FFMPEG_FORMATS
+   *  - rate, scale: whole numbers over RATE_BASE / SCALE_BASE (100 is 1x) in
+   *    zmvideo.pl's ranges, 25..10000 and 25..400; or scale WxH, each up to 7680
+   *  - transform: none or hue=s=0, the Video page's choices (master takes any
+   *    [\w=]*, which reaches ffmpeg's -vf)
+   */
+  public function video($id = null) {
+    $this->allowMethod('POST');
+    $event = ($id !== null and ctype_digit((string)$id)) ? new \ZM\Event($id) : null;
+    if (!$event or !$event->Id()) throw new NotFoundException('Invalid event');
+    if (!$event->canView()) throw new UnauthorizedException('Insufficient Privileges');
+    if (!(defined('ZM_OPT_FFMPEG') and ZM_OPT_FFMPEG)) {
+      throw new BadRequestException('Video generation is turned off (ZM_OPT_FFMPEG)');
+    }
+    $data = $this->request->data;
+    $param = function ($name) use ($data) {
+      return (isset($data[$name]) and is_scalar($data[$name])) ? trim((string)$data[$name]) : null;
+    };
+    $formats = array();
+    foreach (preg_split('/\s+/', defined('ZM_FFMPEG_FORMATS') ? ZM_FFMPEG_FORMATS : '', -1, PREG_SPLIT_NO_EMPTY) as $f) {
+      $formats[] = rtrim($f, '*');
+    }
+    $format = $param('videoFormat');
+    if (!in_array($format, $formats, true) or !preg_match('/^\w+$/', $format)) {
+      throw new BadRequestException('videoFormat must be one of: '.implode(', ', $formats));
+    }
+    $rate = $param('rate');
+    if (!self::wholeNumberIn($rate, 25, 10000)) {
+      throw new BadRequestException('rate must be a whole number from 25 to 10000');
+    }
+    $scale = $param('scale');
+    if (!self::wholeNumberIn($scale, 25, 400) and !(preg_match('/^(\d{1,4})x(\d{1,4})$/', (string)$scale, $m)
+        and self::wholeNumberIn($m[1], 1, 7680) and self::wholeNumberIn($m[2], 1, 7680))) {
+      throw new BadRequestException('scale must be a whole number from 25 to 400, or WxH');
+    }
+    $transform = isset($data['transform']) ? $param('transform') : '';
+    if (!in_array($transform, self::VIDEO_TRANSFORMS, true)) throw new BadRequestException('Invalid transform');
+
+    $file = $event->createVideo($format, (int)$rate, $scale, $transform, !empty($data['overwrite']));
+    if (!$file) throw new InternalErrorException('Video generation failed');
+    return array('video' => $file);
+  }
+
   /**
    * events/search/<Field>:<value>/...: {"results": [rows]}. A value
    * "interval <n> <unit>" means "within the last <n> <unit>s" (interval 1 day).
@@ -541,6 +592,11 @@ class EventsController extends Controller {
     $unit = strtoupper(trim($m['unit']));
     if (!in_array($unit, $units, true)) throw new BadRequestException('Invalid interval: '.$interval);
     return array("'".trim($m['expr'])."'", $unit);
+  }
+
+  /** Whether $value is a string of digits for a number from $min to $max. */
+  private static function wholeNumberIn($value, $min, $max) {
+    return is_string($value) and ctype_digit($value) and strlen($value) < 10 and (int)$value >= $min and (int)$value <= $max;
   }
 
   private function withoutId(array $data) {
